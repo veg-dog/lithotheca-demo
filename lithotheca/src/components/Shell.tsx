@@ -168,6 +168,34 @@ function TopBar({ rail }: { rail: boolean }) {
   );
 }
 
+function SiteFooter() {
+  const tx = useTx();
+  return (
+    <footer className="mx-auto mt-16 max-w-[1600px] border-t border-line px-4 py-6 text-[11.5px] leading-relaxed text-ink-3 sm:px-6 lg:px-10">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          {tx(
+            '公开演示版（Demo）· 标本与显微图均为 AI 合成科普示意图，仅供教学与展示，不可替代真实薄片鉴定。',
+            'Interactive Demo · Specimen & microscopy visuals are AI-generated educational illustrations, not laboratory photomicrographs.',
+          )}
+        </p>
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span>{tx('代码 MIT · 素材 CC BY-NC 4.0', 'Code MIT · Assets CC BY-NC 4.0')}</span>
+          <span aria-hidden>·</span>
+          <a
+            href="https://github.com/veg-dog/lithotheca-demo"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-[var(--hairline-2)] underline-offset-4 transition-colors hover:text-ink"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const rail = useRail();
   const theme = useSettings((s) => s.theme);
@@ -209,7 +237,10 @@ export function Shell({ children }: { children: ReactNode }) {
       {rail ? <Rail /> : <BottomNav />}
       <div className={`relative z-[1] min-h-dvh ${rail ? 'pl-[84px]' : ''}`}>
         <TopBar rail={rail} />
-        <main className="pb-nav">{children}</main>
+        <main className="pb-nav">
+          {children}
+          <SiteFooter />
+        </main>
       </div>
     </>
   );

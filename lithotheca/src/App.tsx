@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
-import { motion, MotionConfig } from 'framer-motion';
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { Shell } from '@/components/Shell';
 import { Toast } from '@/components/ui';
 import { Dossier } from '@/features/dossier/Dossier';
@@ -24,20 +24,21 @@ function PageFallback() {
   );
 }
 
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.38, ease: [0.2, 0.7, 0.1, 1] }}>
+      {children}
+    </motion.div>
+  );
+}
+
 function Overlays() {
   const [params, setParams] = useSearchParams();
   const sid = params.get('s');
   const loupe = useUI((s) => s.loupe);
   return (
     <>
-      <Dossier
-        id={sid}
-        onClose={() => {
-          const next = new URLSearchParams(params);
-          next.delete('s');
-          setParams(next, { replace: false });
-        }}
-      />
+      <Dossier id={sid} onClose={() => { params.delete('s'); setParams(params, { replace: false }); }} />
       <Suspense fallback={null}>{loupe && <Loupe />}</Suspense>
       <SearchPalette />
       <Toast />
@@ -51,22 +52,17 @@ function AnimatedRoutes() {
     useUI.getState().closeLoupe();
   }, [location.pathname]);
   return (
-    <motion.div
-      key={location.pathname}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: [0.2, 0.7, 0.1, 1] }}
-    >
-      <Routes location={location}>
-        <Route path="/" element={<Atrium />} />
-        <Route path="/catalogue" element={<Catalogue />} />
-        <Route path="/packs" element={<Suspense fallback={<PageFallback />}><Packs /></Suspense>} />
-        <Route path="/atlas" element={<Suspense fallback={<PageFallback />}><Atlas /></Suspense>} />
-        <Route path="/study" element={<Suspense fallback={<PageFallback />}><Study /></Suspense>} />
-        <Route path="/cabinet" element={<Suspense fallback={<PageFallback />}><Cabinet /></Suspense>} />
-        <Route path="*" element={<Atrium />} />
+    <AnimatePresence mode="wait" initial={false}>
+      <Routes location={location} key={location.pathname}>
+        <Route path="/" element={<Page><Atrium /></Page>} />
+        <Route path="/catalogue" element={<Page><Catalogue /></Page>} />
+        <Route path="/packs" element={<Page><Suspense fallback={<PageFallback />}><Packs /></Suspense></Page>} />
+        <Route path="/atlas" element={<Page><Suspense fallback={<PageFallback />}><Atlas /></Suspense></Page>} />
+        <Route path="/study" element={<Page><Suspense fallback={<PageFallback />}><Study /></Suspense></Page>} />
+        <Route path="/cabinet" element={<Page><Suspense fallback={<PageFallback />}><Cabinet /></Suspense></Page>} />
+        <Route path="*" element={<Page><Atrium /></Page>} />
       </Routes>
-    </motion.div>
+    </AnimatePresence>
   );
 }
 

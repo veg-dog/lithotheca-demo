@@ -1,0 +1,14 @@
+{
+  "name": "geo-cards-lithotheca",
+  "private": true,
+  "version": "4.0.0",
+  "description": "1 in 4.6 Billion / Lithotheca — Geological Specimen Collector & Optical Petrology Atlas",
+  "scripts": {
+    "dev": "npm --prefix lithotheca run dev",
+    "build": "npm --prefix lithotheca run build",
+    "preview": "npm --prefix lithotheca run preview",
+    "test": "npm --prefix lithotheca test",
+    "typecheck": "npm --prefix lithotheca run typecheck",
+    "data": "npm --prefix lithotheca run data"
+  }
+}

@@ -6,7 +6,7 @@ A clean-slate frontend for the geo-cards specimen & optical-identification atlas
 ## 一键启动 / Quick start
 
 ```bash
-cd geo-cards/lithotheca-claude-checkpoint
+cd geo-cards/lithotheca
 npm install
 npm run dev        # http://localhost:5180  (自动先抽取数据 / runs data extraction first)
 npm run build      # 生产构建 → dist/（相对路径，可静态托管）

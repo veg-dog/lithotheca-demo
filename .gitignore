@@ -1,0 +1,10 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+*.tsbuildinfo
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+.vite/

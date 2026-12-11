@@ -1,0 +1,100 @@
+[
+ {
+  "id": "anisotropy",
+  "zh": "强非均质偏光色",
+  "en": "Vivid Anisotropism",
+  "descZh": "在正交偏光反光镜下旋转载物台，呈现火橙、翠绿或紫蓝等艳丽干涉色（如铜蓝、白铁矿、硫砷铜矿）。",
+  "descEn": "Displays vivid fiery-orange, green, or violet polarization colors under crossed polars in ore microscopy."
+ },
+ {
+  "id": "internalGlow",
+  "zh": "宝石级内反射",
+  "en": "Internal Reflections",
+  "descZh": "光线透入半透明金属矿物内部经解理反射，绽放深血红或亮琥珀光彩（如辰砂、深红银矿、金红石、闪锌矿）。",
+  "descEn": "Light penetrates semi-transparent ore grains and reflects off internal cleavages in blood-red or amber hues."
+ },
+ {
+  "id": "exsolution",
+  "zh": "固溶体出溶结构",
+  "en": "Exsolution Texture",
+  "descZh": "高温均一固溶体随冷却分离出火焰状镍黄铁矿、钛铁矿格状叶片或黄铜矿乳滴，是精准的地质温度计。",
+  "descEn": "Cooling unmixes flame pentlandite, ilmenite trellis lamellae, or chalcopyrite blebs—recording cooling history."
+ },
+ {
+  "id": "stockwork",
+  "zh": "斑岩细脉浸染",
+  "en": "Stockwork Veining",
+  "descZh": "岩浆房顶部流体超压爆裂围岩，织就密集的石英—硫化物三维网脉系统。",
+  "descEn": "Magmatic-hydrothermal overpressure shatters wall-rock into a dense 3D web of mineralized quartz veinlets."
+ },
+ {
+  "id": "uhpMemory",
+  "zh": "超高压深俯冲记忆",
+  "en": "UHP Subduction Memory",
+  "descZh": "曾随大陆地壳俯冲至地下 >100 km 超高压地幔深度（柯石英/金刚石稳定域）并奇迹折返地表。",
+  "descEn": "Carried continental crust >100 km deep into the coesite/diamond stability field before exhuming intact."
+ },
+ {
+  "id": "cumulate",
+  "zh": "岩浆堆晶韵律",
+  "en": "Magmatic Cumulate",
+  "descZh": "重矿物晶体在巨型岩浆房底部像雪花沉积般层层堆积，铸就布什维尔德与攀枝花式层状矿床。",
+  "descEn": "Dense crystals settled rhythmically onto magma chamber floors to build giant stratiform Cr-PGE-V reefs."
+ },
+ {
+  "id": "colloform",
+  "zh": "草莓与胶状环带",
+  "en": "Colloform & Framboidal",
+  "descZh": "低温热液或海底喷流快速沉淀形成的微球粒草莓状黄铁矿与同心皮壳纹层。",
+  "descEn": "Rapid low-temperature or seafloor precipitation forming micro-raspberry pyrite and concentric crustiform bands."
+ },
+ {
+  "id": "isotopeClock",
+  "zh": "U-Pb 同位素时钟",
+  "en": "U-Pb Isotope Clock",
+  "descZh": "坚固晶格锁住铀铅衰变链或流体包裹体，精确标定冥古宙至显生宙的绝对年龄。",
+  "descEn": "Locks uranium-lead decay series inside ultra-durable lattices to date Earth from 4.4 Ga to the present."
+ },
+ {
+  "id": "supergene",
+  "zh": "表生淋滤次生富集",
+  "en": "Supergene Enrichment",
+  "descZh": "地表氧化淋滤将潜水面之上的金属向下搬运，在还原带交代形成高品位辉铜矿—铜蓝富集毯或红土壳。",
+  "descEn": "Weathering leaches metals downward to re-precipitate rich chalcocite-covellite blankets or laterite profiles."
+ },
+ {
+  "id": "shockWave",
+  "zh": "超高速冲击变质",
+  "en": "Hypervelocity Shock",
+  "descZh": "数百万大气压天体撞击波瞬间重塑石英面状变形页理(PDFs)、震裂锥与撞击熔融席。",
+  "descEn": "Gigapascal cosmic shockwaves forge planar deformation features, shatter cones, and impact melt sheets."
+ },
+ {
+  "id": "refractoryAu",
+  "zh": "不可见晶格金",
+  "en": "Invisible Lattice Gold",
+  "descZh": "金以 Au⁺ 固溶体或纳米微粒藏身于环带含砷黄铁矿增生边中，反光镜下隐形却储量惊人。",
+  "descEn": "Gold hides as Au+ solid solution or nanoparticles inside arsenian pyrite rims—invisible optically yet prolific."
+ },
+ {
+  "id": "birefringence",
+  "zh": "双折射与多色性",
+  "en": "Optical Dichroism",
+  "descZh": "晶体各向异性赋予冰洲石奇幻重影或坦桑石蓝—紫—红三色变换。",
+  "descEn": "Crystal anisotropy splits light beams or shifts colors dramatically across crystallographic axes."
+ },
+ {
+  "id": "criticalMetal",
+  "zh": "战略关键金属",
+  "en": "Strategic Critical Metal",
+  "descZh": "富含稀土(REE)、锂、钴、铌、铂族或铼等新能源与航空航天命脉元素。",
+  "descEn": "Enriched in REE, Li, Co, Nb, PGE, or W—indispensable to clean energy and aerospace industries."
+ },
+ {
+  "id": "chinaGeo",
+  "zh": "华夏经典矿集区",
+  "en": "China Classic Locality",
+  "descZh": "产自中国八大标志性成矿区带，在国际矿床学与大陆动力学研究中享誉全球。",
+  "descEn": "Hails from China's world-renowned metallogenic belts and continental dynamics type localities."
+ }
+]

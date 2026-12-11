@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <title>1 in 4.6 Billion v3.0 · 46亿分之一：全球地质与矿床图鉴馆</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="dark">
+  <!-- Compact Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">4.6B</div>
+        <div>
+          <div class="brand-title" id="brandTitle">46亿分之一 · 全球地质矿床图鉴</div>
+          <div class="brand-sub" id="brandSub">岩石学 · 矿物学 · 矿相学 · 矿床学 · 构造地质学</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-tab active" data-tab="home" id="tabHome">抽卡</button>
+        <button class="nav-tab" data-tab="map" id="tabMap">世界地质图</button>
+        <button class="nav-tab" data-tab="collection" id="tabCollection">图鉴仓库</button>
+        <button class="nav-tab" data-tab="trophies" id="tabTrophies">成就</button>
+        <button class="nav-tab" data-tab="market" id="tabMarket">补给站</button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="pill-btn icon-pill" id="themeToggleBtn" title="Toggle Theme">☀️</button>
+        <button class="pill-btn icon-pill" id="soundToggleBtn" title="Toggle Sound">🔊</button>
+        <button class="pill-btn" id="langToggleBtn">English</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Slim Status Strip -->
+  <section class="status-strip">
+    <div class="level-box">
+      <span class="lv-badge" id="lvBadge">Lv 1</span>
+      <div class="exp-pips" id="expPips"></div>
+      <span class="exp-num" id="expNum">0 / 10</span>
+    </div>
+    <div class="status-btns">
+      <button class="chest-btn wallet-pill" id="walletBtn" title="Exploration Funds">🪙 <span id="walletText">经费</span> <span id="walletAmount">¥800</span></button>
+      <button class="chest-btn shard-pill" id="shardBtn" title="Core Shards">🧩 <span id="shardText">结晶</span> <span id="shardAmount">0</span></button>
+      <button class="chest-btn quiz-pill" id="quizBtn">🔬 <span id="quizBtnText">镜下鉴定</span></button>
+      <button class="chest-btn beacon-pill" id="beaconBtn">🧭 <span id="beaconText">科考信标</span> <span id="beaconCount">1</span></button>
+      <button class="chest-btn" id="dropRatesBtn">ⓘ <span id="dropRatesText">掉率</span></button>
+      <button class="chest-btn" id="chestBtn">🧰 <span id="chestText">宝箱</span> <span id="chestCount">0</span></button>
+    </div>
+  </section>
+
+  <!-- Single-Screen Workspace -->
+  <main class="main-wrap">
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view-panel active">
+      <div class="home-stage">
+        <div class="pack-arena" id="packArena"></div>
+
+        <div class="my-packs-section">
+          <div class="tray-header">
+            <span id="myPacksLabel">我的卡包</span>
+            <div style="display:flex;gap:12px;">
+              <button class="footer-link" id="quickMapBtn">🗺️ 世界地质图</button>
+              <button class="footer-link" id="quickMarketBtn">→ 补给站</button>
+            </div>
+          </div>
+          <div class="packs-tray" id="packsTray"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE HD PIXEL WORLD MAP VIEW -->
+    <section id="view-map" class="view-panel">
+      <div class="section-header" style="margin-bottom:4px;">
+        <div>
+          <h2 class="section-title" id="mapTitle">全球40大地质与成矿分区像素图</h2>
+          <div class="section-sub" id="mapSub"></div>
+        </div>
+        <div class="filter-group" id="mapRegimeFilter"></div>
+      </div>
+      <div class="map-layout">
+        <div class="map-board">
+          <div class="map-aspect-box" id="mapCanvasWrap"></div>
+        </div>
+        <aside class="map-inspector" id="mapInspector"></aside>
+      </div>
+    </section>
+
+    <!-- ATLAS & VAULT VIEW -->
+    <section id="view-collection" class="view-panel">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="colTitle">图鉴仓库</h2>
+          <div class="section-sub" id="colSummary"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div id="colRecycleWrap"></div>
+          <div class="filter-group" id="colModeGroup"></div>
+        </div>
+      </div>
+
+      <div class="study-tools-bar" id="colStudyTools">
+        <input type="search" class="study-search-input" id="colSearchInput" placeholder="🔍 搜索名称、化学式、特征、光性（如：内反射 / 铜蓝 / UHP）..." />
+        <div class="filter-group" id="colOptFilterGroup"></div>
+        <button class="pill-btn study-toggle-btn" id="studyModeBtn">🎓 研习直查：关</button>
+        <button class="pill-btn compare-open-btn" id="comparePairsBtn">⚖️ 易混对比</button>
+      </div>
+
+      <div class="filter-bar" id="colFilterBar">
+        <div class="filter-group" id="favFilterGroup"></div>
+        <div class="filter-group" id="catFilterGroup"></div>
+        <div class="filter-group" id="rarityFilterGroup"></div>
+        <select class="sort-select" id="colSortSelect"></select>
+      </div>
+
+      <div class="inner-scroll">
+        <div class="collection-grid" id="collectionGrid"></div>
+      </div>
+      <div class="pager-bar" id="colPagerBar"></div>
+    </section>
+
+    <!-- TROPHIES VIEW -->
+    <section id="view-trophies" class="view-panel">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="trophiesTitle">成就</h2>
+          <div class="section-sub" id="trophiesSummary"></div>
+        </div>
+      </div>
+      <div class="inner-scroll">
+        <div class="trophies-grid" id="trophiesGrid"></div>
+      </div>
+    </section>
+
+    <!-- MARKET VIEW -->
+    <section id="view-market" class="view-panel">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="marketTitle">全球地质补给与交易站</h2>
+          <div class="section-sub" id="marketSubtitle"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="filter-group" id="marketModeGroup"></div>
+          <span class="pts-badge" id="marketTimer">30:00</span>
+        </div>
+      </div>
+      <div class="economy-bar" id="economyBar"></div>
+      <div class="inner-scroll">
+        <div id="marketContent"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slim Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <span id="footerOpened">已拆 0 包</span>
+      <div class="footer-links">
+        <button class="footer-link" id="giftBtn">🎁 科考快件</button>
+        <button class="footer-link" id="aboutBtn">💾 存档 / 设置</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Full-screen Rarity Reveal Overlay -->
+  <div class="reveal-overlay" id="revealOverlay">
+    <div class="reveal-banner-text" id="revealBannerText">UR</div>
+  </div>
+
+  <!-- Generic Modal Backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal-box" id="modalBox" role="dialog" aria-modal="true" tabindex="-1"></div>
+  </div>
+
+  <!-- Mobile / Portrait Bottom Tab Bar -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
+    <button class="mob-nav-btn active" data-tab="home" id="mobTabHome">
+      <span class="mob-nav-icon">💎</span>
+      <span class="mob-nav-label">抽卡</span>
+    </button>
+    <button class="mob-nav-btn" data-tab="map" id="mobTabMap">
+      <span class="mob-nav-icon">🗺️</span>
+      <span class="mob-nav-label">地质图</span>
+    </button>
+    <button class="mob-nav-btn" data-tab="collection" id="mobTabCollection">
+      <span class="mob-nav-icon">📚</span>
+      <span class="mob-nav-label">图鉴</span>
+    </button>
+    <button class="mob-nav-btn" data-tab="trophies" id="mobTabTrophies">
+      <span class="mob-nav-icon">🏆</span>
+      <span class="mob-nav-label">成就</span>
+    </button>
+    <button class="mob-nav-btn" data-tab="market" id="mobTabMarket">
+      <span class="mob-nav-icon">🛒</span>
+      <span class="mob-nav-label">补给</span>
+    </button>
+  </nav>
+
+  <!-- Fullscreen Specimen Artwork Lightbox Viewer -->
+  <div class="lightbox-backdrop" id="lightboxBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lightbox-shell" id="lightboxShell">
+      <div class="lightbox-topbar">
+        <div class="lightbox-meta-head">
+          <span class="rarity-pill" id="lbRarity">UR</span>
+          <span class="lightbox-prov" id="lbProv">[01]</span>
+          <h3 class="lightbox-title" id="lbTitle"></h3>
+        </div>
+        <div class="lightbox-actions">
+          <button class="lb-btn" id="lbLensBtn">🔬 矿相镜</button>
+          <button class="lb-btn" id="lbZoomBtn">🔍 放大 2×</button>
+          <button class="lb-btn lb-close" id="lbCloseBtn" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="lightbox-stage" id="lightboxStage">
+        <img class="lightbox-img" id="lbImg" src="" alt="" />
+        <div class="lb-crosshair" id="lbCrosshair" aria-hidden="true"></div>
+        <span class="lens-scale-tag lb-scale-tag" id="lbScaleTag" style="display:none"></span>
+      </div>
+
+      <div class="stage-rotator-bar lb-rotator" id="lbRotatorBar" style="display:none">
+        <span class="stage-lbl" id="lbStageLbl">🔄 载物台旋转</span>
+        <input type="range" class="stage-slider" id="lbStageSlider" min="0" max="360" value="45" />
+        <span class="stage-deg" id="lbStageDeg">45°</span>
+      </div>
+
+      <div class="lightbox-footer">
+        <div class="lightbox-info-row">
+          <span class="lightbox-formula" id="lbFormula"></span>
+          <span class="lightbox-age" id="lbAge"></span>
+        </div>
+        <div class="lightbox-quote" id="lbQuote"></div>
+        <div class="lightbox-hint" id="lbHint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="provinces.js"></script>
+  <script src="i18n.js"></script>
+  <script src="specimens.js"></script>
+  <script src="economy.js"></script>
+  <script src="gacha.js"></script>
+  <script src="data.js"></script>
+  <script src="art.js"></script>
+  <script src="optics.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="pack3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

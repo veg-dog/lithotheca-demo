@@ -1,58 +1,57 @@
-# 1 in 4.6 Billion · Lithotheca（岩石典藏馆）
+# 1 in 4.6 Billion · Lithotheca
+
+**English** | [简体中文](./README.zh-CN.md)
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-c8a45d?style=flat-square)](https://veg-dog.github.io/lithotheca-demo/)
+[![Status: Unfinished Demo](https://img.shields.io/badge/Status-Unfinished%20Demo-d97706?style=flat-square)](#about-this-project-unfinished-demo)
 [![Code License: MIT](https://img.shields.io/badge/Code%20License-MIT-4c8bf5?style=flat-square)](./LICENSE)
 [![Assets License: CC BY-NC 4.0](https://img.shields.io/badge/Assets%20%26%20Docs-CC%20BY--NC%204.0-2e8b57?style=flat-square)](./ASSETS-LICENSE.md)
-[![AI Assisted](https://img.shields.io/badge/Visuals%20%26%20Code-AI%20Assisted-8b5cf6?style=flat-square)](#-ai-disclosure--scientific-disclaimer--ai-声明与科学边界)
+[![AI Assisted](https://img.shields.io/badge/Visuals%20%26%20Code-AI%20Assisted-8b5cf6?style=flat-square)](#ai-disclosure--scientific-disclaimer)
 
-> **Interactive Public Demo / 在线交互演示版**  
-> **Live Demo**: <https://veg-dog.github.io/lithotheca-demo/>
+> **Live Interactive Demo**: <https://veg-dog.github.io/lithotheca-demo/>
 
-A bilingual (中文 / English) geological specimen collector & optical petrology learning atlas built with **Vite 6 + React 18 + TypeScript + Tailwind CSS v4 + Three.js (R3F) + d3-geo**.  
-一款面向地学科普与本科岩矿光学鉴定学习的双语地质标本典藏与互动图鉴 Demo。
+An interactive geological specimen collector and optical petrology learning atlas built with **Vite 6 + React 18 + TypeScript + Tailwind CSS v4 + Three.js (R3F) + d3-geo**.
 
 ---
 
-## Demo Notice / 演示版说明
+## About This Project (Unfinished Demo)
 
-- **Pure Static Frontend / 纯前端静态演示**：Runs completely in the browser with no backend server. Collection progress, study streaks, and settings are stored locally in `localStorage`.
-- **Curated World Specimens (79/79 Complete)**：Includes 79 iconic global rocks, minerals, and ore deposits—each paired with an HD hand-specimen card (`768×432`), thumbnail, and HD polarized/reflected-light microscopy view (`768×432`), plus 10 3D booster pack covers.
-- **Undergraduate Petrology Track (Work in Progress)**：The 209-item undergraduate rock & mineral optical identification blueprint ([`docs/petrology-identification-checklist.md`](./docs/petrology-identification-checklist.md)) is integrated into the Study module and continues to expand iteratively.
+**Lithotheca** is planned as an educational, engaging tool for public geology outreach and undergraduate rock & mineral optical identification study. Going forward, the goal is to expand beyond the current 79 world specimens to gradually build out hand-specimen and microscopic views for all 209 core undergraduate rocks and minerals, along with more systematic optical identification drills and richer interactive features.
 
----
-
-## Highlights / 核心特性
-
-- **3D Foil Booster Packs**：Interactive Three.js WebGL metallic pouch tearing experience with rarity shaders and pity mechanics.
-- **Optical Petrology Loupe & CIE 1931 Engine**：Inspect specimens across hand-specimen and microscopic views (PPL / XPL / RL), backed by a physically calculated CIE 1931 Michel-Lévy interference color engine and procedural Voronoi thin-section fallback shaders.
-- **Equal Earth Metallogenic Atlas**：Interactive `d3-geo` world map highlighting 40 major metallogenic provinces and tectonic settings.
-- **Leitner Study & Identification Mode**：Toggle **Study Mode (研习直查)** at any time from the sidebar/topbar to browse all specimens directly, drill diagnostic optical rules, and review mistakes via spaced repetition.
-- **Responsive Dark / Light Editorial UI**：Full desktop rail & mobile bottom-nav layouts, `/` or `Ctrl+K` instant search palette, and bilingual Chinese/English switching.
+**Current Status & Known Limitations**: This repository is currently an **unfinished early demo** with known flaws—part of the undergraduate rock & mineral dataset and artwork is still incomplete, all specimen and microscopy images are AI-synthesized illustrations (which still differ from real laboratory thin sections), and some UI interactions and mobile details need further refinement. The project is evolving gradually at an unhurried pace, and **the official release date is currently undecided**. Issues, suggestions, and geological corrections are warmly welcome.
 
 ---
 
-## AI Disclosure & Scientific Disclaimer / AI 声明与科学边界
+## Highlights
 
-We believe transparency matters—especially for science education projects:
-
-1. **AI-Generated Visual Assets（AI 视觉素材）**  
-   All 247 WebP images in [`assets/`](./assets) (79 hand specimens, 79 thumbnails, 79 microscopy views, and 10 pack covers) were generated with **Google Flow (Nano Banana 2.1)** using structured petrographic/ore-microscopy prompts, then reviewed through multimodal vision auditing (**DeepSeek Vision**, see [`docs/image-audit-report.md`](./docs/image-audit-report.md)) and manual checks.  
-   **Important**: These visuals are **illustrative educational artwork only**—they are **not** real museum specimen photographs or laboratory petrographic photomicrographs, and should **not** be cited or used for academic publication, mineral assays, or engineering identification.
-2. **AI-Assisted Engineering（AI 辅助开发）**  
-   Frontend architecture, TypeScript/React implementation, shaders, and documentation were built collaboratively with AI coding assistants (**Claude**, **Gemini**, and **DeepSeek**), under the author's curation, optical-parameter review, and test verification.
-3. **Scientific Accuracy & Errata（科学勘误）**  
-   Geological descriptions, tectonic provinces, and optical parameters (relief, birefringence order, extinction angle, optic sign) are compiled for undergraduate study and public science outreach. Issues and PRs for geological corrections are very welcome!
+- **3D Foil Booster Packs**: Interactive Three.js WebGL metallic pouch tearing experience with rarity shaders and pity mechanics.
+- **Hand-Specimen & Microscopy Views**: Inspect 79 iconic global rocks, minerals, and ore deposits across hand-specimen (`768×432`) and polarized/reflected-light microscopy (`768×432`, PPL / XPL / RL) views, backed by a physically computed CIE 1931 Michel-Lévy interference color engine and procedural Voronoi thin-section shaders.
+- **Equal Earth Metallogenic Atlas**: Interactive `d3-geo` world map highlighting 40 major metallogenic provinces and tectonic regimes.
+- **Study Mode & Leitner Review**: Toggle **Study Mode** at any time to unlock every entry for direct lookup, drill diagnostic optical rules, and review mistakes via spaced repetition.
+- **Pure Static Frontend**: Runs completely in the browser with no backend server; local collection and study progress are saved in `localStorage`.
 
 ---
 
-## Quick Start / 本地运行
+## AI Disclosure & Scientific Disclaimer
+
+1. **AI-Generated Visual Assets**  
+   All 247 WebP images in [`assets/`](./assets) (79 hand specimens, 79 thumbnails, 79 microscopy views, and 10 pack covers) were generated with **Google Flow (Nano Banana 2.1)** using structured petrographic and ore-microscopy prompts, then reviewed through automated multimodal vision auditing (**DeepSeek Vision**, see [`docs/image-audit-report.md`](./docs/image-audit-report.md)) and manual checks.  
+   **Important**: These visuals are **illustrative educational artwork only**—they are **not** real museum photographs or laboratory petrographic photomicrographs, and must **not** be used as scientific evidence in academic papers, mineral assays, or engineering identification.
+2. **AI-Assisted Engineering**  
+   Frontend architecture, TypeScript/React implementation, shaders, and documentation were built in collaboration with AI coding assistants (**Claude**, **Gemini**, and **DeepSeek**), under the author's curation, optical parameter checks, and test verification.
+3. **Scientific Accuracy**  
+   Geological descriptions, metallogenic coordinates, and optical constants (relief, birefringence order, extinction angle, optic sign) are compiled for undergraduate study and outreach. Please open an issue if you spot any inaccuracies.
+
+---
+
+## Quick Start
 
 ```bash
 # 1. Install frontend dependencies
 cd lithotheca
 npm install
 
-# 2. Run from repository root (or inside lithotheca/)
+# 2. Run from repository root
 cd ..
 npm run dev        # Start Vite dev server at http://localhost:5180
 npm run build      # Extract data + TypeScript check + production build → lithotheca/dist/
@@ -61,19 +60,19 @@ npm test           # Run Vitest suite (optics physics, gacha odds, pity rules)
 
 ---
 
-## Project Structure / 项目结构
+## Project Structure
 
-- [`lithotheca/`](./lithotheca) — Main React 18 + Vite 6 + TypeScript + Three.js application.
+- [`lithotheca/`](./lithotheca) — Main React 18 + Vite 6 + TypeScript + Three.js web application.
 - [`assets/`](./assets) — 247 compressed WebP images (13.38 MB total): `cards/hand/`, `cards/thumb/`, `cards/micro/`, `packs/`.
 - [`specimens.js`](./specimens.js) / [`provinces.js`](./provinces.js) / [`optics.js`](./optics.js) — Canonical geological metadata, 40 metallogenic provinces, and optical constants (read-only inputs to `lithotheca/scripts/extract-data.mjs`).
 - [`docs/`](./docs) — [Undergraduate Petrology Checklist](./docs/petrology-identification-checklist.md), [Image Audit Report](./docs/image-audit-report.md), and [Frontend Redesign Spec](./docs/frontend-redesign-spec.md).
-- [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) — Automated GitHub Pages deployment workflow on every push to `main`.
+- [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) — Automated GitHub Pages deployment workflow on push to `main`.
 
 ---
 
-## License / 开源与素材协议
+## License
 
-This project uses a **dual-license structure**:
+This repository uses a **dual-license structure**:
 
-- **Source Code & Scripts** (`lithotheca/`, `scripts/`, build configs): [**MIT License**](./LICENSE) — Copyright © 2026 `veg-dog`.
-- **Curated Datasets, Educational Docs & Visual Asset Library** (`assets/`, `docs/`, `specimens.js`, `provinces.js`, `optics.js`): [**CC BY-NC 4.0**](./ASSETS-LICENSE.md) (Attribution-NonCommercial 4.0 International) with the AI disclosure terms above.
+- **Source Code & Build Scripts** (`lithotheca/`, `scripts/`, configs): [**MIT License**](./LICENSE) — Copyright © 2026 `veg-dog`.
+- **Curated Datasets, Documentation & Visual Asset Library** (`assets/`, `docs/`, `specimens.js`, `provinces.js`, `optics.js`): [**CC BY-NC 4.0**](./ASSETS-LICENSE.md) (Attribution-NonCommercial 4.0 International), subject to the AI disclosure notice above.

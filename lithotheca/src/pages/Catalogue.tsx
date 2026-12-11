@@ -30,7 +30,7 @@ export function Catalogue() {
           <div className="eyebrow mb-3">Catalogue · {tx('典藏总目', 'The collection')}</div>
           <h1 className="h-display text-[40px] sm:text-[56px]">{tx('典藏', 'Catalogue')}</h1>
         </div>
-        <div className="scroll-x -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="scroll-x scroll-fade-x -mx-4 min-w-0 max-w-full px-4 sm:mx-0 sm:px-0">
           <div className="flex gap-2">
             {VOLUMES.map((v, i) => (
               <button key={v.id} onClick={() => setVol(v.id)} aria-pressed={vol === v.id}
@@ -109,8 +109,8 @@ function WorldVolume() {
         </div>
       </div>
 
-      <div className="scroll-x -mx-4 mb-3 px-4 sm:mx-0 sm:px-0">
-        <div className="flex items-center gap-2">
+      <div className="scroll-x scroll-fade-x -mx-4 mb-3 px-4 sm:mx-0 sm:px-0">
+        <div className="flex items-center gap-2 pr-6 sm:pr-0">
           {(['ore', 'mineral', 'rock', 'tectonic'] as Kind[]).map((k) => (
             <button key={k} className="chip" aria-pressed={kinds.includes(k)} onClick={() => setKinds(toggle(kinds, k))}>{kindLabel(k, lang)}</button>
           ))}
@@ -120,23 +120,24 @@ function WorldVolume() {
           ))}
         </div>
       </div>
-      <div className="scroll-x -mx-4 mb-8 px-4 sm:mx-0 sm:px-0">
-        <div className="flex items-center gap-2">
-          {REGIMES.map((r) => (
-            <button key={r.id} className="chip" aria-pressed={regime === r.id} onClick={() => setRegime(regime === r.id ? null : r.id)}>
-              <RegimeGlyph glyph={REGIME_STYLE[r.id].glyph} color={REGIME_STYLE[r.id].color} size={10} />{pick(lang, r.zh.split(' / ')[0], r.en.split(',')[0])}
-            </button>
-          ))}
-          <span className="flex-1" />
-          <label className="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-3">
-            {tx('排序', 'Sort')}
-            <select className="input h-8 w-auto rounded-full px-3 text-[12.5px]" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-              <option value="no">{tx('编号', 'Number')}</option>
-              <option value="rarity">{tx('稀缺度', 'Rarity')}</option>
-              <option value="age">{tx('地质年代（古→新）', 'Age (old → young)')}</option>
-            </select>
-          </label>
+      <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="scroll-x scroll-fade-x -mx-4 px-4 sm:mx-0 sm:min-w-0 sm:flex-1 sm:px-0">
+          <div className="flex items-center gap-2 pr-6 sm:pr-0">
+            {REGIMES.map((r) => (
+              <button key={r.id} className="chip" aria-pressed={regime === r.id} onClick={() => setRegime(regime === r.id ? null : r.id)}>
+                <RegimeGlyph glyph={REGIME_STYLE[r.id].glyph} color={REGIME_STYLE[r.id].color} size={10} />{pick(lang, r.zh.split(' / ')[0], r.en.split(',')[0])}
+              </button>
+            ))}
+          </div>
         </div>
+        <label className="flex shrink-0 items-center justify-between gap-2 whitespace-nowrap text-[12.5px] text-ink-3 sm:justify-end">
+          <span>{tx('排序', 'Sort')}</span>
+          <select className="input h-9 w-auto rounded-full px-3 text-[12.5px]" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="no">{tx('编号', 'Number')}</option>
+            <option value="rarity">{tx('稀缺度', 'Rarity')}</option>
+            <option value="age">{tx('地质年代（古→新）', 'Age (old → young)')}</option>
+          </select>
+        </label>
       </div>
 
       <div className="mb-4 text-[12.5px] text-ink-3"><span className="num">{list.length}</span> {tx('件标本', 'specimens')}{study && <span className="ml-2 text-brass">· {tx('研习直查已开启', 'Study Mode on')}</span>}</div>
@@ -213,7 +214,7 @@ function StudyVolume({ vol }: { vol: VolumeId }) {
       </div>
       <div className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center">
         <FilterInput value={q} onChange={setQ} placeholder={tx('筛选：石英 / 聚片双晶 / 高级白…', 'Filter: quartz, twinning, high-order…')} />
-        <div className="scroll-x -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="scroll-x scroll-fade-x -mx-4 min-w-0 max-w-full px-4 sm:mx-0 sm:px-0">
           <div className="flex items-center gap-2">
             {['S1', 'S2', 'S3'].map((b) => <button key={b} className="chip num" aria-pressed={batch === b} onClick={() => setBatch(batch === b ? null : b)}>{b}</button>)}
             <span className="mx-1 h-5 w-px bg-[var(--hairline)]" />

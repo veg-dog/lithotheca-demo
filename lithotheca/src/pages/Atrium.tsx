@@ -48,10 +48,10 @@ export function Atrium() {
           <motion.h1 {...fade(2)} className="h-display text-[34px] sm:text-[46px] xl:text-[54px]">{pick(lang, s.nameZh, s.nameEn)}</motion.h1>
           <motion.p {...fade(3)} className="label-serif mt-3 text-[17px]">{lang === 'zh' ? s.nameEn : s.nameZh}</motion.p>
           <motion.p {...fade(4)} className="prose-soft mt-6 max-w-[48ch] font-display text-[17px] italic">“{pick(lang, s.quoteZh, s.quoteEn)}”</motion.p>
-          <motion.dl {...fade(5)} className="mt-7 grid grid-cols-3 gap-4 border-y border-line py-4">
-            <div><dt className="eyebrow mb-1">{tx('化学式', 'Formula')}</dt><dd className="num truncate text-[13px]">{s.formula.split(' + ')[0]}</dd></div>
-            <div><dt className="eyebrow mb-1">{tx('年代', 'Age')}</dt><dd className="num text-[13px]">{formatAgeRange(s.ageMa)}</dd></div>
-            <div><dt className="eyebrow mb-1">{tx('硬度', 'Mohs')}</dt><dd className="num text-[13px]">{s.optics.mohs}</dd></div>
+          <motion.dl {...fade(5)} className="mt-7 grid grid-cols-3 gap-3 border-y border-line py-4 sm:gap-4">
+            <div className="min-w-0"><dt className="eyebrow mb-1">{tx('化学式', 'Formula')}</dt><dd className="num truncate text-[13px]">{s.formula.split(' + ')[0]}</dd></div>
+            <div className="min-w-0"><dt className="eyebrow mb-1">{tx('年代', 'Age')}</dt><dd className="num truncate text-[13px]">{formatAgeRange(s.ageMa)}</dd></div>
+            <div className="min-w-0"><dt className="eyebrow mb-1">{tx('硬度', 'Mohs')}</dt><dd className="num truncate text-[13px]">{s.optics.mohs}</dd></div>
           </motion.dl>
           <motion.div {...fade(6)} className="mt-3 text-[13px] text-ink-3">{pick(lang, p.nameZh, p.nameEn)}</motion.div>
           <motion.div {...fade(7)} className="mt-7 flex flex-wrap gap-2">
@@ -150,25 +150,28 @@ function DeepTime() {
           {hs ? (<><div className="font-display text-[15px]">{(study || owned[hs.id]) ? pick(lang, hs.nameZh, hs.nameEn) : tx('未收录标本', 'Uncatalogued')}</div><div className="num text-ink-3">{formatAgeRange(hs.ageMa)}</div></>) : <span className="text-ink-3">{tx('悬停或轻触标记点', 'Hover or tap a marker')}</span>}
         </div>
       </div>
-      <div className="relative h-[120px] select-none">
-        {eons.map(([ma, zh, en], i) => (
-          <div key={en} className="absolute top-0 h-full border-l border-line pl-2" style={{ left: `${X(ma)}%`, width: `${X(i < 3 ? eons[i + 1][0] : 0) - X(ma)}%` }}>
-            <span className="eyebrow">{tx(zh, en)}</span>
-          </div>
-        ))}
-        <div className="absolute inset-x-0 top-[66px] h-px bg-[var(--hairline-2)]" />
-        {SPECIMENS.map((sp, i) => {
-          const on = !!owned[sp.id];
-          return (
-            <button key={sp.id} className="absolute -translate-x-1/2 p-1.5" style={{ left: `${X(midAge(sp))}%`, top: 40 + (i % 5) * 9 }}
-              onMouseEnter={() => setHover(sp.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(sp.id)}
-              onClick={() => (hover === sp.id || matchMedia('(hover:hover)').matches ? open(sp.id) : setHover(sp.id))} aria-label={`${sp.nameZh} ${formatAge(midAge(sp))}`}>
-              <span className="block h-[7px] w-[7px] rounded-full transition-transform" style={{ background: on ? 'var(--brass)' : 'var(--ink-3)', opacity: on ? 1 : 0.45, transform: hover === sp.id ? 'scale(1.8)' : undefined }} />
-            </button>
-          );
-        })}
-        <div className="num absolute bottom-0 flex w-full justify-between text-[10.5px] text-ink-3"><span>4.6 Ga</span><span>2.5 Ga</span><span>1 Ga</span><span>250 Ma</span><span>{tx('现今', 'Now')}</span></div>
+      <div className="scroll-x scroll-fade-x -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="relative h-[132px] min-w-[680px] select-none sm:h-[120px] sm:min-w-0">
+          {eons.map(([ma, zh, en], i) => (
+            <div key={en} className="absolute top-0 h-full border-l border-line pl-2" style={{ left: `${X(ma)}%`, width: `${X(i < 3 ? eons[i + 1][0] : 0) - X(ma)}%` }}>
+              <span className="eyebrow">{tx(zh, en)}</span>
+            </div>
+          ))}
+          <div className="absolute inset-x-0 top-[70px] h-px bg-[var(--hairline-2)] sm:top-[66px]" />
+          {SPECIMENS.map((sp, i) => {
+            const on = !!owned[sp.id];
+            return (
+              <button key={sp.id} className="absolute -translate-x-1/2 p-2.5 sm:p-1.5" style={{ left: `${X(midAge(sp))}%`, top: 36 + (i % 5) * 10 }}
+                onMouseEnter={() => setHover(sp.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(sp.id)}
+                onClick={() => (hover === sp.id || matchMedia('(hover:hover)').matches ? open(sp.id) : setHover(sp.id))} aria-label={`${sp.nameZh} ${formatAge(midAge(sp))}`}>
+                <span className="block h-[8px] w-[8px] rounded-full transition-transform sm:h-[7px] sm:w-[7px]" style={{ background: on ? 'var(--brass)' : 'var(--ink-3)', opacity: on ? 1 : 0.45, transform: hover === sp.id ? 'scale(1.85)' : undefined }} />
+              </button>
+            );
+          })}
+          <div className="num absolute bottom-0 flex w-full justify-between text-[10.5px] text-ink-3"><span>4.6 Ga</span><span>2.5 Ga</span><span>1 Ga</span><span>250 Ma</span><span>{tx('现今', 'Now')}</span></div>
+        </div>
       </div>
+      <div className="mt-2 text-right text-[11px] text-ink-3 sm:hidden">{tx('← 左右滑动浏览完整 46 亿年 →', '← Swipe horizontally to explore 4.6 Ga →')}</div>
       <button className="sr-only" onClick={() => nav('/catalogue')}>catalogue</button>
     </section>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Drawer } from 'vaul';
 import type { Rarity } from '@/data/types';
 import { Icon } from './Icon';
 import { useIsDesktop, useKey, useScrollLock, useTx } from '@/lib/hooks';
@@ -58,54 +59,56 @@ export function DataRow({ k, v, mono = false, hl = false }: { k: string; v: Reac
   );
 }
 
-/* ---------- Responsive overlay: centered dialog on desktop, bottom sheet on touch ---------- */
+/* ---------- Responsive overlay: centered dialog on desktop, Vaul native bottom drawer on touch ---------- */
 export function Sheet({ open, onClose, children, label, wide = false, desktopSide = false }: {
   open: boolean; onClose: () => void; children: ReactNode; label: string; wide?: boolean; desktopSide?: boolean;
 }) {
   const desktop = useIsDesktop();
-  const controls = useDragControls();
   const tx = useTx();
-  useScrollLock(open);
-  useKey('Escape', () => open && !useUI.getState().loupe && onClose(), open);
+  useScrollLock(open && desktop);
+  useKey('Escape', () => open && !useUI.getState().loupe && onClose(), open && desktop);
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (open) setTimeout(() => panelRef.current?.focus(), 50);
-  }, [open]);
+    if (open && desktop) setTimeout(() => panelRef.current?.focus(), 50);
+  }, [open, desktop]);
 
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (info.offset.y > 140 || info.velocity.y > 700) onClose();
-  };
+  if (!desktop) {
+    return (
+      <Drawer.Root open={open} onOpenChange={(next) => { if (!next && !useUI.getState().loupe) onClose(); }}>
+        <Drawer.Portal>
+          <Drawer.Overlay className="fixed inset-0 z-[60]" style={{ background: 'var(--scrim)', backdropFilter: 'blur(6px)' }} />
+          <Drawer.Content
+            className="fixed inset-x-0 bottom-0 z-[61] flex max-h-[92dvh] flex-col rounded-t-[22px] border-t border-line bg-[var(--surface)] outline-none"
+            style={{ boxShadow: '0 -20px 60px -20px rgba(0,0,0,.6)' }}
+            aria-describedby={undefined}
+          >
+            <Drawer.Title className="sr-only">{label}</Drawer.Title>
+            <div className="flex shrink-0 cursor-grab justify-center pb-2 pt-3 active:cursor-grabbing">
+              <div className="h-1.5 w-11 rounded-full bg-[var(--hairline-2)]" />
+            </div>
+            <button className="icon-btn absolute right-2 top-2 z-20" onClick={onClose} aria-label={tx('关闭', 'Close')}><Icon name="close" /></button>
+            <div className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+          </Drawer.Content>
+        </Drawer.Portal>
+      </Drawer.Root>
+    );
+  }
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[60]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="absolute inset-0" style={{ background: 'var(--scrim)', backdropFilter: 'blur(6px)' }} onClick={onClose} />
-          {desktop ? (
-            <motion.div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
-              className={`panel absolute outline-none ${desktopSide ? 'bottom-3 right-3 top-3 w-[min(560px,46vw)]' : `left-1/2 top-1/2 max-h-[90dvh] w-[min(${wide ? '1240px' : '880px'},94vw)]`} flex flex-col overflow-hidden`}
-              style={desktopSide ? undefined : { width: `min(${wide ? 1240 : 880}px, 94vw)`, x: '-50%', y: '-50%' }}
-              initial={desktopSide ? { x: 40, opacity: 0 } : { opacity: 0, scale: 0.97 }}
-              animate={desktopSide ? { x: 0, opacity: 1 } : { opacity: 1, scale: 1 }}
-              exit={desktopSide ? { x: 40, opacity: 0 } : { opacity: 0, scale: 0.98 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
-              <button className="icon-btn absolute right-3 top-3 z-20 bg-[var(--surface)]" onClick={onClose} aria-label={tx('关闭', 'Close')}><Icon name="close" /></button>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
-            </motion.div>
-          ) : (
-            <motion.div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
-              className="absolute inset-x-0 bottom-0 flex max-h-[94dvh] flex-col rounded-t-[22px] border-t border-line bg-[var(--surface)] outline-none"
-              style={{ boxShadow: '0 -20px 60px -20px rgba(0,0,0,.6)' }}
-              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 40 }}
-              drag="y" dragControls={controls} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={onDragEnd}>
-              <div className="flex shrink-0 cursor-grab touch-none justify-center pb-2 pt-3" onPointerDown={(e) => controls.start(e)}>
-                <div className="h-1 w-10 rounded-full bg-[var(--hairline-2)]" />
-              </div>
-              <button className="icon-btn absolute right-2 top-2 z-20" onClick={onClose} aria-label={tx('关闭', 'Close')}><Icon name="close" /></button>
-              <div className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
-            </motion.div>
-          )}
+          <motion.div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
+            className={`panel absolute outline-none ${desktopSide ? 'bottom-3 right-3 top-3 w-[min(560px,46vw)]' : 'left-1/2 top-1/2 max-h-[90dvh]'} flex flex-col overflow-hidden`}
+            style={desktopSide ? undefined : { width: `min(${wide ? 1240 : 880}px, 94vw)`, x: '-50%', y: '-50%' }}
+            initial={desktopSide ? { x: 40, opacity: 0 } : { opacity: 0, scale: 0.97 }}
+            animate={desktopSide ? { x: 0, opacity: 1 } : { opacity: 1, scale: 1 }}
+            exit={desktopSide ? { x: 40, opacity: 0 } : { opacity: 0, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
+            <button className="icon-btn absolute right-3 top-3 z-20 bg-[var(--surface)]" onClick={onClose} aria-label={tx('关闭', 'Close')}><Icon name="close" /></button>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

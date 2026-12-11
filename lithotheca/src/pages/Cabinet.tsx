@@ -8,7 +8,7 @@ import { SpecimenCard } from '@/components/SpecimenCard';
 import { useThemeToggle } from '@/components/Shell';
 import { CRAFT_COST, DUST_ON_DUPLICATE, DUST_PER_TICKET } from '@/lib/gacha';
 import { asset, eonOf, fnv, formatAge, formatAgeRange, midAge, pad3, pick } from '@/lib/format';
-import { useLang, useTx } from '@/lib/hooks';
+import { requestGyroPermission, useLang, useTx } from '@/lib/hooks';
 import { useOpenDossier } from '@/lib/nav';
 import { useGame, useSettings, useUI } from '@/store';
 
@@ -239,7 +239,9 @@ async function renderShare(s: Specimen, acquired: number | undefined, lang: 'zh'
   const micro = `LITHOTHECA·${s.id.toUpperCase()}·`;
   for (let px = 40; px < W - 40; px += x.measureText(micro).width) { x.fillText(micro, px, 46); x.fillText(micro, px, H - 38); }
   x.fillStyle = 'rgba(217,187,128,.9)'; x.font = '600 22px "Inter Variable", sans-serif';
-  x.letterSpacing = '8px'; x.fillText(`PLATE № ${pad3(s.no)} · ${s.rarity}`, 60, ih + 130); x.letterSpacing = '0px';
+  if ('letterSpacing' in x) (x as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '8px';
+  x.fillText(`PLATE № ${pad3(s.no)} · ${s.rarity}`, 60, ih + 130);
+  if ('letterSpacing' in x) (x as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
   x.fillStyle = '#f1ece2'; x.font = '400 64px "Fraunces Variable", "Songti SC", serif';
   const name = lang === 'zh' ? s.nameZh : s.nameEn;
   wrap(x, name, 60, ih + 210, W - 120, 74, 2);
@@ -321,9 +323,10 @@ function Settings() {
   const reset = useGame((s) => s.reset);
   const notify = useUI((s) => s.notify);
   const [confirm, setConfirm] = useState(false);
+  const needsGyroPermission = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && typeof (window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission === 'function';
   const Row = ({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) => (
-    <div className="flex items-center justify-between gap-4 border-b border-line py-4 last:border-0">
-      <div><div className="text-[14px]">{label}</div>{note && <div className="text-[12px] text-ink-3">{note}</div>}</div>{children}
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4 last:border-0">
+      <div className="min-w-0"><div className="text-[14px]">{label}</div>{note && <div className="text-[12px] text-ink-3">{note}</div>}</div>{children}
     </div>
   );
   return (
@@ -347,6 +350,19 @@ function Settings() {
             <span className="absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all" style={{ left: studyMode ? 26 : 4 }} />
           </button>
         </Row>
+        {needsGyroPermission && (
+          <Row label={tx('体感全息反光', 'Gyroscope foil tilt')} note={tx('允许 iOS 读取陀螺仪，晃动手机呈现全息流光', 'Allow iOS motion access so cards shimmer as you tilt')}>
+            <button
+              className="btn btn-sm"
+              onClick={async () => {
+                const ok = await requestGyroPermission();
+                notify(ok ? tx('已开启体感全息反光', 'Motion foil tilt enabled') : tx('未授予体感权限', 'Motion permission denied'));
+              }}
+            >
+              {tx('开启体感', 'Enable')}
+            </button>
+          </Row>
+        )}
         <Row label={tx('数据', 'Data')} note={tx(`本地存储 · 研习卷 ${STUDY.length} 条`, `Stored locally · ${STUDY.length} study entries`)}>
           {confirm ? (
             <div className="flex gap-2">

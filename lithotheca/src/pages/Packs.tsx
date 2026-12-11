@@ -8,7 +8,7 @@ import { CardBack, SpecimenCard } from '@/components/SpecimenCard';
 import { Pack3D, RARITY_GLOW, type PackControl } from '@/features/pack/Pack3D';
 import { PACKS, PITY_LIMIT, type PackDef } from '@/lib/gacha';
 import { asset, pick } from '@/lib/format';
-import { useInView, useLang, usePageVisible, useReducedMotion, useTx, useKey, useScrollLock } from '@/lib/hooks';
+import { useInView, useIsShortLandscape, useLang, usePageVisible, useReducedMotion, useTx, useKey, useScrollLock } from '@/lib/hooks';
 import { useOpenDossier } from '@/lib/nav';
 import { useGame, useUI, type PullResult } from '@/store';
 
@@ -18,6 +18,7 @@ export default function Packs() {
   const tx = useTx();
   const lang = useLang();
   const reduce = useReducedMotion();
+  const shortLandscape = useIsShortLandscape();
   const visible = usePageVisible();
   const [stageRef, inView] = useInView<HTMLDivElement>({ rootMargin: '0px' });
   const [pack, setPack] = useState<PackDef>(PACKS[0]);
@@ -32,7 +33,7 @@ export default function Packs() {
   const notify = useUI((s) => s.notify);
 
   const ctl = useRef<PackControl>({ rotY: 0, rotX: 0, velY: 0, dragging: false, tear: 0, torn: false, glow: 0, glowColor: '#f3ead8', pointer: [0, 0] });
-  const drag = useRef({ x: 0, y: 0, lastX: 0, t: 0, startTear: 0, mode: 'rotate' as 'rotate' | 'tear' });
+  const drag = useRef({ x: 0, y: 0, lastX: 0, t: 0, startTear: 0, active: false, lockedAxis: null as 'x' | 'y' | null, mode: 'rotate' as 'rotate' | 'tear' });
   const [tearUI, setTearUI] = useState(0);
 
   const best: Rarity = useMemo(() => results.reduce<Rarity>((b, r) => (RARITY_RANK[r.rarity] > RARITY_RANK[b] ? r.rarity : b), 'N'), [results]);
@@ -70,21 +71,43 @@ export default function Packs() {
     setTearUI(0);
   };
 
-  /* ---------- drag layer: rotate (idle) or tear (ready) ---------- */
+  /* ---------- drag layer: rotate (idle, horizontal only on touch so vertical scroll works) or tear (ready) ---------- */
   const onPointerDown = (e: React.PointerEvent) => {
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
     const d = drag.current;
     d.x = d.lastX = e.clientX; d.y = e.clientY; d.t = performance.now();
     d.mode = phase === 'ready' ? 'tear' : 'rotate';
     d.startTear = ctl.current.tear;
-    ctl.current.dragging = d.mode === 'rotate';
+    d.active = true;
+    d.lockedAxis = e.pointerType === 'mouse' || d.mode === 'tear' ? 'x' : null;
+    if (d.lockedAxis === 'x') {
+      try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      ctl.current.dragging = d.mode === 'rotate';
+    }
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     ctl.current.pointer = [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)];
-    if (!(e.buttons & 1) && e.pointerType === 'mouse') return;
     const d = drag.current;
-    if (e.pointerType !== 'mouse' && !(e.target as HTMLElement).hasPointerCapture?.(e.pointerId)) return;
+    if (!d.active) return;
+    if (!(e.buttons & 1) && e.pointerType === 'mouse') return;
+
+    // On touch in idle mode, wait until gesture direction is clear so vertical page scroll is never hijacked
+    if (d.lockedAxis === null) {
+      const adx = Math.abs(e.clientX - d.x);
+      const ady = Math.abs(e.clientY - d.y);
+      if (adx < 6 && ady < 6) return;
+      if (ady > adx) {
+        d.lockedAxis = 'y';
+        d.active = false;
+        ctl.current.dragging = false;
+        return;
+      }
+      d.lockedAxis = 'x';
+      try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      ctl.current.dragging = d.mode === 'rotate';
+    }
+    if (d.lockedAxis !== 'x') return;
+
     if (d.mode === 'rotate' && phase === 'idle') {
       const dx = e.clientX - d.lastX;
       ctl.current.rotY += dx * 0.012;
@@ -100,6 +123,8 @@ export default function Packs() {
   };
   const onPointerUp = () => {
     const d = drag.current;
+    d.active = false;
+    d.lockedAxis = null;
     ctl.current.dragging = false;
     if (d.mode === 'tear' && phase === 'ready') {
       if (ctl.current.tear >= 0.6) completeTear();
@@ -125,30 +150,30 @@ export default function Packs() {
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className={`${shortLandscape ? 'mb-3' : 'mb-5 sm:mb-6'} flex flex-wrap items-end justify-between gap-3`}>
         <div>
-          <div className="eyebrow mb-3">Pack Atelier · {tx('拆包工坊', 'Booster atelier')}</div>
-          <h1 className="h-display text-[40px] sm:text-[56px]">{tx('拆包', 'Packs')}</h1>
+          <div className="eyebrow mb-2">Pack Atelier · {tx('拆包工坊', 'Booster atelier')}</div>
+          <h1 className={`h-display ${shortLandscape ? 'text-[30px]' : 'text-[34px] sm:text-[52px]'}`}>{tx('拆包', 'Packs')}</h1>
         </div>
         {canDaily && (
-          <button className="btn" onClick={() => { claimDaily() && notify(tx('已领取今日补给 · 补给券 +5', 'Daily supply claimed · +5 tickets')); }}>
-            <Icon name="gift" size={18} className="text-brass" />{tx('领取今日补给 +5', 'Claim daily +5')}
+          <button className="btn btn-sm sm:min-h-[44px] sm:px-[18px] sm:text-[14px]" onClick={() => { claimDaily() && notify(tx('已领取今日补给 · 补给券 +5', 'Daily supply claimed · +5 tickets')); }}>
+            <Icon name="gift" size={17} className="text-brass" />{tx('领取今日补给 +5', 'Claim daily +5')}
           </button>
         )}
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr_340px] lg:gap-8 xl:grid-cols-[260px_1fr_360px]">
+      <div className={`grid gap-5 lg:grid-cols-[220px_1fr_340px] lg:gap-8 xl:grid-cols-[260px_1fr_360px] ${shortLandscape ? 'grid-cols-[1fr_290px]' : 'grid-cols-1'}`}>
         {/* Pack shelf */}
-        <aside className="order-2 lg:order-1">
+        <aside className={`min-w-0 max-w-full lg:order-1 ${shortLandscape ? 'order-3 col-span-2 lg:col-span-1' : 'order-2'}`}>
           <div className="eyebrow mb-3 hidden lg:block">{tx('补给系列', 'Series')}</div>
-          <div className="scroll-x -mx-4 px-4 lg:mx-0 lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:px-0 lg:pr-1">
-            <div className="flex gap-3 lg:flex-col lg:gap-1.5">
+          <div className="scroll-x scroll-fade-x -mx-4 px-4 lg:mx-0 lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:px-0 lg:pr-1">
+            <div className="flex gap-2.5 lg:flex-col lg:gap-1.5">
               {PACKS.map((p) => (
                 <button key={p.id} disabled={phase !== 'idle'} onClick={() => setPack(p)} aria-pressed={pack.id === p.id}
-                  className={`flex shrink-0 items-center gap-3 rounded-xl border p-2 text-left transition-all disabled:opacity-50 lg:w-full ${pack.id === p.id ? 'border-[var(--brass)] bg-[color-mix(in_oklab,var(--brass)_8%,transparent)]' : 'border-transparent hover:border-line'}`}>
-                  <img src={asset(p.cover)} alt="" className="h-[60px] w-[45px] shrink-0 rounded-md object-cover" loading="lazy" />
+                  className={`flex shrink-0 items-center gap-2.5 rounded-xl border p-2 text-left transition-all disabled:opacity-50 lg:w-full lg:gap-3 ${pack.id === p.id ? 'border-[var(--brass)] bg-[color-mix(in_oklab,var(--brass)_8%,transparent)]' : 'border-transparent hover:border-line'}`}>
+                  <img src={asset(p.cover)} alt="" className="h-[52px] w-[39px] shrink-0 rounded-md object-cover sm:h-[60px] sm:w-[45px]" loading="lazy" />
                   <span className="min-w-0 pr-2">
-                    <span className="block whitespace-nowrap font-display text-[15px]">{pick(lang, p.nameZh, p.nameEn)}</span>
+                    <span className="block whitespace-nowrap font-display text-[14px] sm:text-[15px]">{pick(lang, p.nameZh, p.nameEn)}</span>
                     <span className="num block text-[11px] text-ink-3">{p.cost} × <Icon name="ticket" size={12} className="inline align-[-2px]" /></span>
                   </span>
                 </button>
@@ -157,24 +182,24 @@ export default function Packs() {
           </div>
         </aside>
 
-        {/* Stage */}
-        <section className="order-1 lg:order-2">
-          <div ref={stageRef} className="relative h-[min(62dvh,620px)] overflow-hidden rounded-[22px] border border-line lg:h-[calc(100dvh-200px)] lg:max-h-[780px]"
+        {/* Stage + mobile quick-draw bar */}
+        <section className="order-1 min-w-0 max-w-full lg:order-2">
+          <div ref={stageRef} className={`relative overflow-hidden rounded-[22px] border border-line ${shortLandscape ? 'h-[calc(100dvh-160px)] min-h-[240px]' : 'h-[min(46dvh,430px)] sm:h-[min(56dvh,560px)] lg:h-[calc(100dvh-200px)] lg:max-h-[780px]'}`}
             style={{ background: 'radial-gradient(60% 50% at 50% 42%, color-mix(in oklab, var(--brass) 10%, transparent), transparent 70%), var(--bg-2)' }}>
             <div className="absolute inset-0" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-              style={{ cursor: phase === 'ready' ? 'col-resize' : 'grab', touchAction: 'none' }}>
-              <Pack3D pack={pack} ctl={ctl} active={active} />
+              style={{ cursor: phase === 'ready' ? 'col-resize' : 'grab', touchAction: phase === 'ready' ? 'none' : 'pan-y' }}>
+              <Pack3D pack={pack} ctl={ctl} active={active} lockTouch={phase === 'ready'} tear={tearUI} />
             </div>
             {/* pedestal shadow */}
             <div className="pointer-events-none absolute bottom-[9%] left-1/2 h-6 w-[38%] -translate-x-1/2 rounded-[50%] bg-black/40 blur-xl" />
 
             <AnimatePresence>
               {phase === 'ready' && (
-                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-5 flex flex-col items-center gap-3">
-                  <span className="rounded-full bg-black/50 px-4 py-2 text-[13px] text-white/90 backdrop-blur">{tx('沿封口横向滑动，撕开卡包', 'Swipe along the seal to tear it open')}</span>
-                  <div className="h-[3px] w-[180px] overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[var(--brass-2)]" style={{ width: `${tearUI * 100}%` }} /></div>
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2.5 sm:top-5 sm:gap-3">
+                  <span className="rounded-full bg-black/55 px-4 py-1.5 text-[12.5px] text-white/90 backdrop-blur sm:py-2 sm:text-[13px]">{tx('沿封口横向滑动，撕开卡包', 'Swipe along the seal to tear it open')}</span>
+                  <div className="h-[3px] w-[160px] overflow-hidden rounded-full bg-white/15 sm:w-[180px]"><div className="h-full rounded-full bg-[var(--brass-2)]" style={{ width: `${tearUI * 100}%` }} /></div>
                   {!reduce && (
-                    <motion.span className="mt-1 text-white/70" animate={{ x: [-40, 40, -40] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}><Icon name="hand" size={22} /></motion.span>
+                    <motion.span className="mt-0.5 text-white/70" animate={{ x: [-40, 40, -40] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}><Icon name="hand" size={20} /></motion.span>
                   )}
                 </motion.div>
               )}
@@ -184,15 +209,27 @@ export default function Packs() {
               )}
             </AnimatePresence>
 
-            <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-end justify-between text-[11.5px] text-ink-3">
-              <span>{phase === 'idle' ? tx('拖拽 360° 翻转把玩', 'Drag to turn it over') : phase === 'ready' ? tx('空格键快速撕开', 'Space to tear') : ''}</span>
+            <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-end justify-between text-[11.5px] text-ink-3 sm:bottom-4 sm:left-4 sm:right-4">
+              <span>{phase === 'idle' ? tx('左右滑动 360° 翻转把玩', 'Swipe horizontally to turn over') : phase === 'ready' ? tx('横向划开或点击右侧按钮', 'Swipe across or tap Tear now') : ''}</span>
               {phase === 'ready' && <button className="btn btn-sm pointer-events-auto bg-[var(--surface)]" onClick={completeTear}>{tx('直接撕开', 'Tear now')}</button>}
             </div>
           </div>
+
+          {/* Mobile & tablet above-the-fold primary draw bar */}
+          {!shortLandscape && (
+            <div className="mt-3.5 grid grid-cols-2 gap-2.5 lg:hidden">
+              <button className="btn" disabled={phase !== 'idle' || tickets < pack.cost} onClick={() => start(1)}>
+                {tx('单抽', 'Single')}<span className="num text-ink-3">· {pack.cost}</span>
+              </button>
+              <button className="btn btn-primary" disabled={phase !== 'idle' || tickets < pack.cost * 10} onClick={() => start(10)}>
+                {tx('十连', '10 pulls')}<span className="num opacity-75">· {pack.cost * 10}</span>
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Info + actions */}
-        <aside className="order-3">
+        <aside className={`min-w-0 max-w-full lg:order-3 ${shortLandscape ? 'order-2' : 'order-3'}`}>
           <div className="panel p-5 sm:p-6">
             <div className="eyebrow mb-2">{tx('当前补给', 'Selected')}</div>
             <h2 className="font-display text-[26px] leading-tight">{pick(lang, pack.nameZh, pack.nameEn)}</h2>
@@ -277,17 +314,17 @@ function Reveal({ open, results, onDone, onAgain, count, pack }: { open: boolean
               {!allOpen && <button className="h-10 rounded-full border border-white/20 px-4 text-[13px] text-white/85 hover:bg-white/10" onClick={flipAll}>{tx('全部翻开', 'Reveal all')}</button>}
             </div>
 
-            <div className={`grid flex-1 content-center gap-3 sm:gap-5 ${count === 10 ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-1 justify-items-center'}`}>
+            <div className={`grid flex-1 content-center gap-3 sm:gap-5 ${count === 10 ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-1 justify-items-center'}`}>
               {results.map((r, i) => {
                 const s = SPECIMEN_BY_ID.get(r.id)!;
                 const on = flipped[i];
                 return (
-                  <motion.div key={i} className={count === 1 ? 'w-[min(320px,72vw)]' : 'w-full max-w-[220px] justify-self-center'}
+                  <motion.div key={i} className={count === 1 ? 'w-[min(320px,76vw)]' : 'w-full max-w-[220px] justify-self-center'}
                     initial={reduce ? false : { y: 60, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: i * 0.06, type: 'spring', stiffness: 260, damping: 24 }}>
                     <div className="relative" style={{ perspective: 1200 }}>
                       <motion.div className="relative" style={{ transformStyle: 'preserve-3d' }} animate={{ rotateY: on ? 0 : 180 }} transition={{ duration: reduce ? 0 : 0.7, ease: [0.2, 0.7, 0.1, 1] }}>
                         <div style={{ backfaceVisibility: 'hidden' }}>
-                          <SpecimenCard s={s} onClick={on ? () => openDossier(s.id) : undefined} tilt={on} />
+                          <SpecimenCard s={s} onClick={on ? () => openDossier(s.id) : undefined} tilt={on} gyro={on && count === 1} />
                         </div>
                         <button className="card-wrap absolute inset-0" style={{ transform: 'rotateY(180deg)', backfaceVisibility: 'hidden' }} onClick={() => flip(i)} aria-label={tx('翻开', 'Reveal')}>
                           <div className="card" style={{ boxShadow: BACK_GLOW[r.rarity] }}><CardBack /></div>
@@ -309,7 +346,7 @@ function Reveal({ open, results, onDone, onAgain, count, pack }: { open: boolean
 
             <AnimatePresence>
               {allOpen && (
-                <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sticky bottom-0 mt-8 flex flex-col items-center gap-4 pb-[env(safe-area-inset-bottom)] text-[#ece7dd] sm:flex-row sm:justify-between">
+                <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sticky bottom-0 -mx-4 mt-8 flex flex-col items-center gap-3 border-t border-white/10 bg-[#060608]/88 px-4 py-4 pb-[max(16px,env(safe-area-inset-bottom))] text-[#ece7dd] backdrop-blur-md sm:-mx-8 sm:flex-row sm:justify-between sm:px-8">
                   <div className="text-[13px] text-white/65">
                     {tx('新收录', 'New')} <span className="num text-white">{newCount}</span> · {tx('重复转化晶尘', 'Duplicates → dust')} <span className="num text-white">+{dust}</span>
                   </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -127,12 +127,15 @@ async function drawFront(pack: PackDef): Promise<HTMLCanvasElement> {
   ctx.strokeStyle = 'rgba(217,187,128,.25)';
   ctx.strokeRect(46, crimpPx + 38, W - 92, H - crimpPx * 2 - 76);
   // typography
+  const setLetterSpacing = (v: string) => {
+    if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = v;
+  };
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(217,187,128,.92)';
   ctx.font = '600 22px "Inter Variable", sans-serif';
-  ctx.letterSpacing = '10px';
+  setLetterSpacing('10px');
   ctx.fillText('LITHOTHECA', W / 2, crimpPx + 92);
-  ctx.letterSpacing = '0px';
+  setLetterSpacing('0px');
   ctx.fillStyle = '#f1ece2';
   ctx.font = '400 78px "Fraunces Variable", "Songti SC", "STSong", serif';
   ctx.fillText(pack.nameZh, W / 2, H - crimpPx - 210);
@@ -141,9 +144,9 @@ async function drawFront(pack: PackDef): Promise<HTMLCanvasElement> {
   ctx.fillText(pack.nameEn, W / 2, H - crimpPx - 158);
   ctx.fillStyle = 'rgba(236,231,221,.5)';
   ctx.font = '400 22px "JetBrains Mono Variable", monospace';
-  ctx.letterSpacing = '4px';
+  setLetterSpacing('4px');
   ctx.fillText(`SPECIMEN BOOSTER · ${pack.cost} TICKET${pack.cost > 1 ? 'S' : ''}`, W / 2, H - crimpPx - 96);
-  ctx.letterSpacing = '0px';
+  setLetterSpacing('0px');
   return c;
 }
 
@@ -200,14 +203,36 @@ function drawBack(pack: PackDef): HTMLCanvasElement {
   return c;
 }
 
-function EnvironmentSetup() {
+function EnvironmentSetup({ onContextLost }: { onContextLost: () => void }) {
   const { gl, scene } = useThree();
   useEffect(() => {
     const pm = new THREE.PMREMGenerator(gl);
     const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
-    return () => { env.dispose(); pm.dispose(); };
-  }, [gl, scene]);
+    const canvas = gl.domElement;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      onContextLost();
+    };
+    canvas.addEventListener('webglcontextlost', onLost, false);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost, false);
+      env.dispose();
+      pm.dispose();
+    };
+  }, [gl, scene, onContextLost]);
+  return null;
+}
+
+/** Keep the 3D pack comfortably framed across ultra-narrow phones and short landscape viewports. */
+function ResponsiveCamera() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    const z = aspect < 0.72 ? 6.4 * (0.76 / Math.max(0.45, aspect)) : 6.4;
+    camera.position.z = Math.min(9.5, z);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
   return null;
 }
 
@@ -224,7 +249,7 @@ function glowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-function PackMesh({ pack, ctl }: { pack: PackDef; ctl: React.MutableRefObject<PackControl> }) {
+function PackMesh({ pack, ctl, mobile }: { pack: PackDef; ctl: React.MutableRefObject<PackControl>; mobile: boolean }) {
   const group = useRef<THREE.Group>(null);
   const strip = useRef<THREE.Group>(null);
   const glow = useRef<THREE.Mesh>(null);
@@ -232,7 +257,10 @@ function PackMesh({ pack, ctl }: { pack: PackDef; ctl: React.MutableRefObject<Pa
   const spot = useRef<THREE.PointLight>(null);
   const fly = useRef({ t: 0 });
 
-  const geo = useMemo(() => ({ body: pillowPart(-PACK_H / 2, TEAR_Y, 56, 60), top: pillowPart(TEAR_Y, PACK_H / 2, 56, 10) }), []);
+  const geo = useMemo(() => ({
+    body: pillowPart(-PACK_H / 2, TEAR_Y, mobile ? 32 : 56, mobile ? 36 : 60),
+    top: pillowPart(TEAR_Y, PACK_H / 2, mobile ? 32 : 56, mobile ? 6 : 10),
+  }), [mobile]);
   const mats = useMemo(() => {
     const mk = () => new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 0.42, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.14, iridescence: 0.35, iridescenceIOR: 1.35, envMapIntensity: 1.15, side: THREE.FrontSide });
     return { front: mk(), back: mk() };
@@ -333,21 +361,71 @@ function PackMesh({ pack, ctl }: { pack: PackDef; ctl: React.MutableRefObject<Pa
   );
 }
 
-export function Pack3D({ pack, ctl, active }: { pack: PackDef; ctl: React.MutableRefObject<PackControl>; active: boolean }) {
+function hasWebGL(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+class WebGLErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+/** Graceful 2D CSS foil fallback for browsers/devices where WebGL is unavailable or context is lost. */
+function Pack2DFallback({ pack, tear = 0 }: { pack: PackDef; tear?: number }) {
   return (
-    <Canvas
-      dpr={[1, 2]}
-      frameloop={active ? 'always' : 'never'}
-      camera={{ position: [0, 0, 6.4], fov: 34 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, outputColorSpace: THREE.SRGBColorSpace }}
-      style={{ touchAction: 'none' }}
-    >
-      <EnvironmentSetup />
-      <ambientLight intensity={0.25} />
-      <directionalLight position={[3, 4, 5]} intensity={1.1} color="#fff1dc" />
-      <directionalLight position={[-4, -2, 3]} intensity={0.35} color="#9fb7c9" />
-      <PackMesh pack={pack} ctl={ctl} />
-    </Canvas>
+    <div className="flex h-full w-full items-center justify-center p-6">
+      <div
+        className="relative aspect-[3/4] h-[min(78%,360px)] overflow-hidden rounded-2xl border border-[rgba(217,187,128,.45)] bg-[#0d0c0b] shadow-2xl transition-transform duration-200"
+        style={{ transform: tear > 0 ? `scale(${1 + tear * 0.04})` : undefined }}
+      >
+        <img src={asset(pack.cover)} alt={pack.nameZh} className="h-full w-full object-cover" />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(8,8,9,.35) 0%, transparent 25%, rgba(8,8,9,.88) 76%, rgba(8,8,9,.96) 100%)' }} />
+        <div className="absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-[#2a2216] via-[#a88a52] to-[#2a2216]" />
+        <div className="absolute inset-x-0 bottom-0 h-3 bg-gradient-to-b from-[#2a2216] via-[#a88a52] to-[#2a2216]" />
+        <div className="absolute inset-x-3 top-6 border-t border-dashed border-white/45" />
+        <div className="absolute inset-x-4 bottom-7 text-center text-[#f1ece2]">
+          <div className="font-display text-[22px] leading-tight">{pack.nameZh}</div>
+          <div className="label-serif text-[12px] text-white/70">{pack.nameEn}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Pack3D({ pack, ctl, active, lockTouch = false, tear = 0 }: {
+  pack: PackDef; ctl: React.MutableRefObject<PackControl>; active: boolean; lockTouch?: boolean; tear?: number;
+}) {
+  const [lost, setLost] = useState(false);
+  const mobile = useMemo(() => (typeof window !== 'undefined' ? window.matchMedia('(pointer: coarse)').matches : false), []);
+  const supported = useMemo(() => hasWebGL(), []);
+  const fallback = <Pack2DFallback pack={pack} tear={tear} />;
+
+  if (!supported || lost) return fallback;
+
+  return (
+    <WebGLErrorBoundary fallback={fallback}>
+      <Canvas
+        dpr={mobile ? [1, 1.5] : [1, 2]}
+        frameloop={active ? 'always' : 'never'}
+        camera={{ position: [0, 0, 6.4], fov: 34 }}
+        gl={{ antialias: !mobile, alpha: true, powerPreference: mobile ? 'default' : 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, outputColorSpace: THREE.SRGBColorSpace }}
+        style={{ touchAction: lockTouch ? 'none' : 'pan-y' }}
+      >
+        <ResponsiveCamera />
+        <EnvironmentSetup onContextLost={() => setLost(true)} />
+        <ambientLight intensity={0.25} />
+        <directionalLight position={[3, 4, 5]} intensity={1.1} color="#fff1dc" />
+        <directionalLight position={[-4, -2, 3]} intensity={0.35} color="#9fb7c9" />
+        <PackMesh pack={pack} ctl={ctl} mobile={mobile} />
+      </Canvas>
+    </WebGLErrorBoundary>
   );
 }
 

@@ -71,7 +71,7 @@ function MicroPreview({ e, onOpen }: { e: AnyEntry; onOpen: () => void }) {
         <div className="absolute left-1/2 top-[6%] bottom-[6%] w-px -translate-x-1/2 bg-white/25" />
         <div className="absolute top-1/2 left-[6%] right-[6%] h-px -translate-y-1/2 bg-white/25" />
       </div>
-      <span className="absolute bottom-[12%] left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] text-white/80 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+      <span className="touch-hint absolute bottom-[12%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/65 px-3 py-1 text-[11px] text-white/90 backdrop-blur">
         {mode === 'xpl' ? 'XPL' : 'RL'} · {tx('点击进入载物台', 'Open stage')}
       </span>
     </button>
@@ -109,11 +109,11 @@ function SpecimenDossier({ s }: { s: Specimen }) {
     <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(300px,400px)_1fr] lg:gap-12 lg:p-10">
       {/* Left — the object */}
       <div className="lg:sticky lg:top-0 lg:self-start">
-        <div className="mx-auto max-w-[360px]">
-          <SpecimenCard s={s} locked={!unlocked} onClick={unlocked ? () => openLoupe(s.id, 'hand') : undefined} />
+        <div className="mx-auto max-w-[290px] sm:max-w-[360px]">
+          <SpecimenCard s={s} locked={!unlocked} gyro={unlocked} onClick={unlocked ? () => openLoupe(s.id, 'hand') : undefined} />
         </div>
         {unlocked ? (
-          <div className="mx-auto mt-5 grid max-w-[360px] grid-cols-2 gap-2">
+          <div className="mx-auto mt-5 grid max-w-[290px] grid-cols-2 gap-2 sm:max-w-[360px]">
             <button className="btn" onClick={() => openLoupe(s.id, 'hand')}><Icon name="loupe" size={18} />{tx('放大镜', 'Loupe')}</button>
             <button className="btn" onClick={() => openLoupe(s.id, 'micro')}><Icon name="polar" size={18} />{tx('镜下观察', 'Microscope')}</button>
             <button className="btn col-span-2" onClick={() => nav(`/study?tab=compare&a=${s.id}${pair ? `&b=${pair.a === s.id ? pair.b : pair.a}` : ''}`)}><Icon name="compare" size={18} />{pair ? tx('与易混标本对比', 'Compare with look-alike') : tx('加入对比台', 'Add to compare')}</button>

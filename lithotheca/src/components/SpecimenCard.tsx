@@ -7,13 +7,13 @@ const KIND: Record<string, [string, string]> = { ore: ['矿石', 'Ore'], rock: [
 export const kindLabel = (k: string, lang: 'zh' | 'en') => (KIND[k] ? KIND[k][lang === 'zh' ? 0 : 1] : k);
 
 /** Collectible specimen card with tiered material treatment. */
-export function SpecimenCard({ s, locked = false, tilt = true, hd = true, className = '', onClick }: {
-  s: Specimen; locked?: boolean; tilt?: boolean; hd?: boolean; className?: string; onClick?: () => void;
+export function SpecimenCard({ s, locked = false, tilt = true, gyro = false, hd = true, className = '', onClick }: {
+  s: Specimen; locked?: boolean; tilt?: boolean; gyro?: boolean; hd?: boolean; className?: string; onClick?: () => void;
 }) {
   const lang = useLang();
   const hover = useCanHover();
   const reduce = useReducedMotion();
-  const ref = useTilt<HTMLDivElement>(s.rarity === 'UR' ? 14 : 11, tilt && hover && !reduce);
+  const ref = useTilt<HTMLDivElement>(s.rarity === 'UR' ? 14 : 11, tilt && !reduce, { touch: !hover, gyro });
   const name = locked ? '— — —' : lang === 'zh' ? s.nameZh : s.nameEn;
   const sub = locked ? (lang === 'zh' ? '尚未收录' : 'Not yet catalogued') : lang === 'zh' ? s.nameEn : s.nameZh;
   return (

@@ -11,7 +11,7 @@ import type { Province, RegimeId } from '@/data/types';
 import { Icon, RegimeGlyph } from '@/components/Icon';
 import { DataRow, Img, Seal, Sheet } from '@/components/ui';
 import { asset, pick } from '@/lib/format';
-import { useIsDesktop, useLang, useTx } from '@/lib/hooks';
+import { useIsCoarse, useIsDesktop, useLang, useTx } from '@/lib/hooks';
 import { useOpenDossier } from '@/lib/nav';
 import { useGame, useUnlocked } from '@/store';
 
@@ -62,7 +62,7 @@ export default function Atlas() {
         </div>
       </header>
 
-      <div className="scroll-x -mx-4 mb-5 px-4 sm:mx-0 sm:px-0">
+      <div className="scroll-x scroll-fade-x -mx-4 mb-5 px-4 sm:mx-0 sm:px-0">
         <div className="flex gap-2">
           {stats.map(({ r, total, seen }) => (
             <button key={r.id} className="chip h-auto py-2" aria-pressed={regime === r.id} onClick={() => setRegime(regime === r.id ? null : r.id)}>
@@ -147,6 +147,7 @@ function MapPanel({ regime, selected, hover, setHover, onSelect, visited }: {
 }) {
   const tx = useTx();
   const lang = useLang();
+  const coarse = useIsCoarse();
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const clampV = (k: number, x: number, y: number) => {
@@ -210,9 +211,9 @@ function MapPanel({ regime, selected, hover, setHover, onSelect, visited }: {
             const isSel = selected === p.id;
             return (
               <g key={p.id} transform={`translate(${x} ${y}) scale(${markerScale})`} style={{ opacity: dim ? 0.18 : 1, transition: 'opacity .3s' }}
-                onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(null)} onClick={() => onSelect(p.id)} className="cursor-pointer" role="button" aria-label={p.nameZh} tabIndex={0}
+                onMouseEnter={() => { if (!coarse) setHover(p.id); }} onMouseLeave={() => { if (!coarse) setHover(null); }} onClick={() => onSelect(p.id)} className="cursor-pointer" role="button" aria-label={p.nameZh} tabIndex={0}
                 onKeyDown={(e) => e.key === 'Enter' && onSelect(p.id)}>
-                <circle r="13" fill="transparent" />
+                <circle r={coarse ? '17' : '13'} fill="transparent" />
                 {isSel && (
                   <circle r="9" fill="none" stroke={st.color} strokeWidth="1.2">
                     <animate attributeName="r" values="7;16;7" dur="2.4s" repeatCount="indefinite" />
@@ -236,11 +237,11 @@ function MapPanel({ regime, selected, hover, setHover, onSelect, visited }: {
           </div>
         )}
       </div>
-      <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full border border-line bg-[var(--surface)] p-1">
-        <button className="icon-btn h-8 w-8" onClick={() => zoomAround(1 / 1.5)} aria-label={tx('缩小', 'Zoom out')}><Icon name="minus" size={16} /></button>
+      <div className="absolute bottom-3 right-3 flex items-center gap-0.5 rounded-full border border-line bg-[var(--surface)]/92 p-1 backdrop-blur">
+        <button className="icon-btn h-9 w-9 sm:h-8 sm:w-8" onClick={() => zoomAround(1 / 1.5)} aria-label={tx('缩小', 'Zoom out')}><Icon name="minus" size={16} /></button>
         <span className="num w-10 text-center text-[11px] text-ink-3">{view.k.toFixed(1)}×</span>
-        <button className="icon-btn h-8 w-8" onClick={() => zoomAround(1.5)} aria-label={tx('放大', 'Zoom in')}><Icon name="plus" size={16} /></button>
-        <button className="icon-btn h-8 w-8" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label={tx('复位', 'Reset')}><Icon name="reset" size={15} /></button>
+        <button className="icon-btn h-9 w-9 sm:h-8 sm:w-8" onClick={() => zoomAround(1.5)} aria-label={tx('放大', 'Zoom in')}><Icon name="plus" size={16} /></button>
+        <button className="icon-btn h-9 w-9 sm:h-8 sm:w-8" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label={tx('复位', 'Reset')}><Icon name="reset" size={15} /></button>
       </div>
       <div className="pointer-events-none absolute bottom-3 left-4 hidden text-[11px] text-ink-3 sm:block">Equal Earth · Natural Earth 1:110m</div>
     </div>

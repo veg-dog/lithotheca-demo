@@ -1,8 +1,8 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from './Icon';
-import { useRail, useTx, useKey } from '@/lib/hooks';
+import { useIsCompactPhone, useIsShortLandscape, useRail, useTx, useKey } from '@/lib/hooks';
 import { useGame, useSettings, useUI } from '@/store';
 
 const NAV = [
@@ -65,39 +65,127 @@ function UtilityButtons({ vertical = false }: { vertical?: boolean }) {
   );
 }
 
-function Wallet() {
+function MobilePreferencesMenu() {
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const { theme, lang, setLang, studyMode, toggleStudy } = useSettings();
+  const toggleTheme = useThemeToggle();
+  const notify = useUI((s) => s.notify);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        className="icon-btn relative"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={tx('快捷设置', 'Quick preferences')}
+      >
+        <Icon name="sliders" size={19} />
+        {studyMode && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--brass)]" aria-hidden />}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.96 }}
+            transition={{ duration: 0.16 }}
+            className="panel absolute right-0 top-[calc(100%+8px)] z-50 w-[230px] p-2 text-[13.5px]"
+          >
+            <button
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left hover:bg-[color-mix(in_oklab,var(--ink)_6%,transparent)]"
+              onClick={() => {
+                toggleStudy();
+                notify(studyMode ? tx('已关闭研习直查', 'Study Mode off') : tx('研习直查已开启 · 全部标本可直接查阅', 'Study Mode on · every specimen unlocked for study'));
+              }}
+            >
+              <span className="flex items-center gap-2.5"><Icon name="microscope" size={17} className={studyMode ? 'text-brass' : 'text-ink-2'} />{tx('研习直查', 'Study Mode')}</span>
+              <span className={`text-[11px] font-medium ${studyMode ? 'text-brass' : 'text-ink-3'}`}>{studyMode ? tx('开', 'ON') : tx('关', 'OFF')}</span>
+            </button>
+            <button
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left hover:bg-[color-mix(in_oklab,var(--ink)_6%,transparent)]"
+              onClick={(e) => toggleTheme(e)}
+            >
+              <span className="flex items-center gap-2.5"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} className="text-ink-2" />{tx('外观主题', 'Theme')}</span>
+              <span className="text-[11.5px] text-ink-3">{theme === 'dark' ? tx('深色', 'Dark') : tx('浅色', 'Light')}</span>
+            </button>
+            <button
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left hover:bg-[color-mix(in_oklab,var(--ink)_6%,transparent)]"
+              onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
+            >
+              <span className="flex items-center gap-2.5"><Icon name="lang" size={17} className="text-ink-2" />{tx('语言', 'Language')}</span>
+              <span className="num text-[11.5px] text-ink-3">{lang === 'zh' ? '中文' : 'EN'}</span>
+            </button>
+            <div className="my-1 h-px bg-[var(--hairline)]" />
+            <NavLink
+              to="/cabinet"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left hover:bg-[color-mix(in_oklab,var(--ink)_6%,transparent)]"
+            >
+              <span className="flex items-center gap-2.5"><Icon name="cabinet" size={17} className="text-ink-2" />{tx('个人档案与设置', 'Cabinet & settings')}</span>
+              <Icon name="chevronRight" size={14} className="text-ink-3" />
+            </NavLink>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Wallet({ compact = false }: { compact?: boolean }) {
   const tickets = useGame((s) => s.tickets);
   const dust = useGame((s) => s.dust);
   const tx = useTx();
   return (
-    <NavLink to="/cabinet" className="flex items-center gap-3 rounded-full border border-line px-3 py-1.5 text-[12.5px] hover:border-[var(--hairline-2)]" title={tx('补给券 · 晶尘', 'Tickets · Dust')}>
-      <span className="flex items-center gap-1.5"><Icon name="ticket" size={16} className="text-brass" /><span className="num">{tickets}</span></span>
-      <span className="h-3 w-px bg-[var(--hairline-2)]" />
-      <span className="flex items-center gap-1.5"><Icon name="dust" size={15} className="text-ink-2" /><span className="num">{dust}</span></span>
+    <NavLink
+      to="/cabinet"
+      className={`flex shrink-0 items-center rounded-full border border-line text-[12.5px] hover:border-[var(--hairline-2)] ${compact ? 'gap-2 px-2.5 py-1.5' : 'gap-3 px-3 py-1.5'}`}
+      title={tx('补给券 · 晶尘', 'Tickets · Dust')}
+    >
+      <span className="flex items-center gap-1"><Icon name="ticket" size={15} className="text-brass" /><span className="num">{tickets}</span></span>
+      <span className="hidden h-3 w-px bg-[var(--hairline-2)] min-[380px]:block" />
+      <span className="hidden items-center gap-1 min-[380px]:flex"><Icon name="dust" size={14} className="text-ink-2" /><span className="num">{dust}</span></span>
     </NavLink>
   );
 }
 
 function Rail() {
   const tx = useTx();
+  const short = useIsShortLandscape();
   return (
-    <nav className="fixed inset-y-0 left-0 z-40 flex w-[84px] flex-col items-center border-r border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] py-5 backdrop-blur-xl" aria-label={tx('主导航', 'Main')}>
-      <NavLink to="/" className="mb-7" aria-label="Lithotheca"><LogoMark size={30} /></NavLink>
-      <div className="flex flex-1 flex-col gap-1">
+    <nav
+      className={`fixed inset-y-0 left-0 z-40 flex w-[calc(84px+env(safe-area-inset-left))] flex-col items-center overflow-y-auto border-r border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] backdrop-blur-xl scrollbar-none ${short ? 'py-2.5' : 'py-5'}`}
+      style={{ paddingLeft: 'env(safe-area-inset-left)' }}
+      aria-label={tx('主导航', 'Main')}
+    >
+      <NavLink to="/" className={short ? 'mb-2 shrink-0' : 'mb-7 shrink-0'} aria-label="Lithotheca"><LogoMark size={short ? 24 : 30} /></NavLink>
+      <div className={`flex flex-1 flex-col ${short ? 'gap-0.5' : 'gap-1'}`}>
         {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === '/'} className="group relative flex w-[68px] flex-col items-center gap-1 rounded-xl py-2.5 text-ink-3 transition-colors hover:text-ink">
+          <NavLink key={n.to} to={n.to} end={n.to === '/'} className={`group relative flex w-[68px] flex-col items-center rounded-xl text-ink-3 transition-colors hover:text-ink ${short ? 'gap-0.5 py-1.5' : 'gap-1 py-2.5'}`}>
             {({ isActive }) => (
               <>
                 {isActive && <motion.span layoutId="rail-active" className="absolute inset-0 rounded-xl bg-[color-mix(in_oklab,var(--ink)_6%,transparent)]" transition={{ type: 'spring', stiffness: 400, damping: 36 }} />}
-                {isActive && <motion.span layoutId="rail-bar" className="absolute -left-2 top-3 bottom-3 w-[2px] rounded bg-[var(--brass)]" />}
-                <Icon name={n.icon} size={21} className={`relative ${isActive ? 'text-ink' : ''}`} />
-                <span className={`relative text-[11px] tracking-wide ${isActive ? 'text-ink' : ''}`}>{tx(n.zh, n.en)}</span>
+                {isActive && <motion.span layoutId="rail-bar" className="absolute -left-2 top-2 bottom-2 w-[2px] rounded bg-[var(--brass)]" />}
+                <Icon name={n.icon} size={short ? 18 : 21} className={`relative ${isActive ? 'text-ink' : ''}`} />
+                <span className={`relative tracking-wide ${short ? 'text-[10px]' : 'text-[11px]'} ${isActive ? 'text-ink' : ''}`}>{tx(n.zh, n.en)}</span>
               </>
             )}
           </NavLink>
         ))}
       </div>
-      <UtilityButtons vertical />
+      <div className={short ? 'mt-2 shrink-0' : 'mt-4 shrink-0'}>
+        <UtilityButtons vertical />
+      </div>
     </nav>
   );
 }
@@ -136,14 +224,15 @@ function BottomNav() {
 
 function TopBar({ rail }: { rail: boolean }) {
   const tx = useTx();
+  const compactPhone = useIsCompactPhone();
   const setSearch = useUI((s) => s.setSearch);
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] backdrop-blur-xl" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <div className="mx-auto flex h-[60px] max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex h-[58px] max-w-[1600px] items-center gap-2 px-3 sm:h-[60px] sm:gap-3 sm:px-6 lg:px-10">
         {!rail && (
-          <NavLink to="/" className="flex items-center gap-2.5">
-            <LogoMark size={26} />
-            <span className="font-display text-[17px] tracking-tight">Lithotheca</span>
+          <NavLink to="/" className="flex min-w-0 items-center gap-2">
+            <LogoMark size={25} />
+            <span className="truncate font-display text-[16.5px] tracking-tight sm:text-[17px]">Lithotheca</span>
           </NavLink>
         )}
         {rail && (
@@ -153,16 +242,17 @@ function TopBar({ rail }: { rail: boolean }) {
           </div>
         )}
         <div className="flex-1" />
-        <button onClick={() => setSearch(true)} className={`flex h-10 items-center gap-2.5 rounded-full border border-line text-ink-3 transition-colors hover:border-[var(--hairline-2)] hover:text-ink-2 ${rail ? 'w-[min(380px,32vw)] px-4' : 'w-10 justify-center'}`} aria-label={tx('搜索', 'Search')}>
+        <button onClick={() => setSearch(true)} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-line text-ink-3 transition-colors hover:border-[var(--hairline-2)] hover:text-ink-2 ${rail ? 'w-[min(380px,32vw)] px-4' : 'w-10 justify-center'}`} aria-label={tx('搜索', 'Search')}>
           <Icon name="search" size={18} />
           {rail && <span className="flex-1 truncate text-left text-[13px]">{tx('搜索名称、化学式、产地、光学特征…', 'Search name, formula, locality, optics…')}</span>}
           {rail && <kbd className="num rounded border border-line px-1.5 text-[11px]">/</kbd>}
         </button>
-        <Wallet />
-        {!rail && <UtilityButtons />}
-        {!rail && (
+        <Wallet compact={compactPhone} />
+        {!rail && !compactPhone && <UtilityButtons />}
+        {!rail && !compactPhone && (
           <NavLink to="/cabinet" className="icon-btn" aria-label={tx('档案', 'Cabinet')}><Icon name="cabinet" /></NavLink>
         )}
+        {!rail && compactPhone && <MobilePreferencesMenu />}
       </div>
     </header>
   );
@@ -235,7 +325,9 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <div className="atmosphere" aria-hidden />
       {rail ? <Rail /> : <BottomNav />}
-      <div className={`relative z-[1] min-h-dvh ${rail ? 'pl-[84px]' : ''}`}>
+      <div
+        className={`relative z-[1] min-h-dvh ${rail ? 'pl-[calc(84px+env(safe-area-inset-left))] pr-[env(safe-area-inset-right)]' : ''}`}
+      >
         <TopBar rail={rail} />
         <main className="pb-nav">
           {children}

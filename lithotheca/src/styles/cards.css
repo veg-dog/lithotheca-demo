@@ -26,8 +26,19 @@
   color: #ece7dd;
   user-select: none;
 }
-.card-wrap:hover .card {
-  transition: transform 0.08s linear, box-shadow 0.4s;
+@media (hover: hover) {
+  .card-wrap:hover .card {
+    transition: transform 0.08s linear, box-shadow 0.4s;
+  }
+}
+@media (hover: none) {
+  /* Subtle resting holo sheen on touch screens before tilting/touching */
+  .card[data-r='SSR'] .card-holo {
+    opacity: calc(0.28 + var(--holo) * 0.45);
+  }
+  .card[data-r='UR'] .card-holo {
+    opacity: calc(0.16 + var(--holo) * 0.36);
+  }
 }
 .card-face {
   position: absolute;

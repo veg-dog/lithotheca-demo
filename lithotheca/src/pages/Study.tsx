@@ -151,10 +151,58 @@ function Compare() {
             </label>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile stacked field-by-field comparison (<768px): zero awkward horizontal table scrolling */}
+          <div className="md:hidden">
+            <div className="grid gap-3 pb-4" style={{ gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))` }}>
+              {entries.map((e) => (
+                <div key={e.id} className="panel relative p-2.5 text-center">
+                  <button className="icon-btn absolute right-1 top-1 z-10 h-7 w-7 bg-[var(--surface)]" onClick={() => remove(e.id)} aria-label={tx('移除', 'Remove')}><Icon name="close" size={13} /></button>
+                  <div className="mx-auto aspect-square w-full max-w-[110px] overflow-hidden rounded-full bg-black" style={{ boxShadow: '0 0 0 1px var(--hairline-2)' }}>
+                    {unlocked(e.id) ? <ProceduralMicro entry={e} mode={modeFor(e)} angle={angle} /> : <div className="grid h-full place-items-center text-ink-3"><Icon name="lock" size={16} /></div>}
+                  </div>
+                  <div className="mt-2 flex items-center justify-center gap-1.5">{isSpecimen(e) ? <Seal r={e.rarity} /> : <span className="num text-[10.5px] text-ink-3">{e.code}</span>}</div>
+                  <div className="mt-1 line-clamp-2 font-display text-[14px] leading-snug">{unlocked(e.id) ? pick(lang, e.nameZh, e.nameEn) : '—'}</div>
+                </div>
+              ))}
+            </div>
+            <div className="divide-y divide-[var(--hairline)] border-t border-line">
+              {ROWS.map((r) => {
+                const vals = entries.map((e) => (unlocked(e.id) ? r.get(e, lang) : '—'));
+                const differ = r.diag && new Set(vals.map((v) => v.trim())).size > 1;
+                return (
+                  <div key={r.k[0]} className="py-3.5">
+                    <div className="mb-2 text-[11.5px] font-medium text-ink-3">
+                      {tx(r.k[0], r.k[1])}
+                      {differ && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--brass)] align-middle" title={tx('存在差异', 'Differs')} />}
+                    </div>
+                    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))` }}>
+                      {vals.map((v, i) => (
+                        <div key={i} className={`min-w-0 break-words text-[13px] leading-relaxed ${r.k[0] === '化学式' ? 'num' : ''}`}>
+                          <span style={differ ? { boxShadow: 'inset 0 -1.5px 0 color-mix(in oklab, var(--brass) 70%, transparent)' } : undefined}>{v || '—'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="py-3.5">
+                <div className="mb-2 text-[11.5px] font-medium text-ink-3">{tx('干涉色定位', 'Michel-Lévy')}</div>
+                <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))` }}>
+                  {entries.map((e) => (
+                    <div key={e.id} className="min-w-0">
+                      {retardationOf(e) != null && unlocked(e.id) ? <MichelLevy gamma={retardationOf(e)} compact /> : <span className="text-[12px] text-ink-3">{tx('不透明 · RL', 'Opaque · RL')}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tablet & Desktop side-by-side table (>=768px) with sticky field labels */}
+          <div className="hidden overflow-x-auto md:block">
             <div className="grid min-w-[640px] gap-x-5" style={{ gridTemplateColumns: `150px repeat(${entries.length}, minmax(0, 1fr))` }}>
               {/* header */}
-              <div />
+              <div className="sticky left-0 z-10 bg-[var(--bg)]" />
               {entries.map((e) => (
                 <div key={e.id} className="relative pb-4">
                   <button className="icon-btn absolute right-0 top-0 z-10 h-8 w-8 bg-[var(--surface)]" onClick={() => remove(e.id)} aria-label={tx('移除', 'Remove')}><Icon name="close" size={14} /></button>
@@ -172,7 +220,7 @@ function Compare() {
                 const differ = r.diag && new Set(vals.map((v) => v.trim())).size > 1;
                 return (
                   <div key={r.k[0]} className="contents">
-                    <div className="border-t border-line py-3 pr-2 text-[12.5px] text-ink-3">{tx(r.k[0], r.k[1])}{differ && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--brass)] align-middle" title={tx('存在差异', 'Differs')} />}</div>
+                    <div className="sticky left-0 z-10 border-t border-line bg-[var(--bg)] py-3 pr-2 text-[12.5px] text-ink-3">{tx(r.k[0], r.k[1])}{differ && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--brass)] align-middle" title={tx('存在差异', 'Differs')} />}</div>
                     {vals.map((v, i) => (
                       <div key={i} className={`border-t border-line py-3 text-[13.5px] leading-relaxed ${r.k[0] === '化学式' ? 'num' : ''}`}>
                         <span style={differ ? { boxShadow: 'inset 0 -1.5px 0 color-mix(in oklab, var(--brass) 70%, transparent)' } : undefined}>{v || '—'}</span>
@@ -181,7 +229,7 @@ function Compare() {
                   </div>
                 );
               })}
-              <div className="border-t border-line py-3 text-[12.5px] text-ink-3">{tx('干涉色定位', 'Michel-Lévy')}</div>
+              <div className="sticky left-0 z-10 border-t border-line bg-[var(--bg)] py-3 text-[12.5px] text-ink-3">{tx('干涉色定位', 'Michel-Lévy')}</div>
               {entries.map((e) => <div key={e.id} className="border-t border-line py-3">{retardationOf(e) != null && unlocked(e.id) ? <MichelLevy gamma={retardationOf(e)} compact /> : <span className="text-[13px] text-ink-3">{tx('不透明 · 反光鉴定', 'Opaque · reflected light')}</span>}</div>)}
             </div>
           </div>
@@ -444,13 +492,13 @@ function Review() {
     <div>
       <SectionHead eyebrow="Leitner · spaced repetition" title={tx('错题本', 'Review deck')} sub={tx('答错的标本进入第 1 盒；每次答对升一盒（间隔 1 / 2 / 4 / 7 / 14 天），通过第 5 盒即视为掌握。', 'Misses enter box 1; each correct answer promotes it (1/2/4/7/14 days). Pass box 5 to master it.')}
         action={<button className="btn btn-primary" disabled={!due.length} onClick={() => setRunning(true)}><Icon name="quiz" size={17} />{due.length ? tx(`开始复习 ${due.length} 题`, `Review ${due.length} due`) : tx('今日无待复习', 'Nothing due')}</button>} />
-      <div className="mb-6 grid grid-cols-5 gap-2">
+      <div className="mb-6 grid grid-cols-5 gap-1.5 sm:gap-2">
         {[1, 2, 3, 4, 5].map((b) => {
           const n = items.filter(([, e]) => e.box === b).length;
           return (
-            <div key={b} className="panel p-3 text-center sm:p-4">
-              <div className="eyebrow">{tx(`第 ${b} 盒`, `Box ${b}`)}</div>
-              <div className="num mt-1 text-[22px]">{n}</div>
+            <div key={b} className="panel px-1.5 py-3 text-center sm:p-4">
+              <div className="eyebrow text-[9px] tracking-[0.12em] sm:text-[10.5px] sm:tracking-[0.22em]">{tx(`第${b}盒`, `Box ${b}`)}</div>
+              <div className="num mt-1 text-[20px] sm:text-[22px]">{n}</div>
             </div>
           );
         })}

@@ -9,7 +9,7 @@ import { isReflected } from '@/features/micro/ProceduralMicro';
 import type { MicroMode } from '@/features/micro/params';
 import { asset, pick } from '@/lib/format';
 import { extinction } from '@/lib/optics';
-import { useKey, useLang, useReducedMotion, useScrollLock, useTx } from '@/lib/hooks';
+import { useIsCoarse, useIsLandscapeSplit, useIsShortLandscape, useKey, useLang, useReducedMotion, useScrollLock, useTx } from '@/lib/hooks';
 import { useUI, useUnlocked } from '@/store';
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -29,21 +29,21 @@ export default function Loupe() {
 
   return (
     <motion.div className="fixed inset-0 z-[70] flex flex-col bg-[#060607] text-[#ece7dd]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label={tx('放大镜', 'Loupe')}>
-      <div className="relative z-10 flex items-center gap-3 px-4 sm:px-6" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 12 }}>
+      <div className="relative z-10 flex items-center gap-2 px-3 sm:gap-3 sm:px-6" style={{ paddingTop: 'max(10px, env(safe-area-inset-top))', paddingBottom: 10 }}>
         <div className="min-w-0 flex-1">
-          <div className="text-[10.5px] uppercase tracking-[0.22em] text-white/40">{view === 'hand' ? tx('手标本 · 光学放大', 'Hand specimen · loupe') : tx('偏光 / 矿相显微镜', 'Polarizing microscope')}</div>
-          <div className="truncate font-display text-[17px] sm:text-[19px]">{pick(lang, entry.nameZh, entry.nameEn)}</div>
+          <div className="hidden text-[10.5px] uppercase tracking-[0.22em] text-white/40 sm:block">{view === 'hand' ? tx('手标本 · 光学放大', 'Hand specimen · loupe') : tx('偏光 / 矿相显微镜', 'Polarizing microscope')}</div>
+          <div className="truncate font-display text-[16px] sm:text-[19px]">{pick(lang, entry.nameZh, entry.nameEn)}</div>
         </div>
         {hasHand && (
-          <div className="flex rounded-full border border-white/15 p-[3px]">
+          <div className="flex shrink-0 rounded-full border border-white/15 p-[3px]">
             {(['hand', 'micro'] as const).map((v) => (
-              <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`h-8 rounded-full px-3.5 text-[12.5px] transition-colors ${view === v ? 'bg-white/90 text-black' : 'text-white/70 hover:text-white'}`}>
+              <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`h-8 rounded-full px-3 text-[12px] transition-colors sm:px-3.5 sm:text-[12.5px] ${view === v ? 'bg-white/90 text-black' : 'text-white/70 hover:text-white'}`}>
                 {v === 'hand' ? tx('手标本', 'Hand') : tx('镜下', 'Micro')}
               </button>
             ))}
           </div>
         )}
-        <button onClick={close} className="grid h-10 w-10 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white" aria-label={tx('关闭 (Esc)', 'Close (Esc)')}><Icon name="close" /></button>
+        <button onClick={close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white" aria-label={tx('关闭 (Esc)', 'Close (Esc)')}><Icon name="close" /></button>
       </div>
       <div className="relative min-h-0 flex-1">
         {view === 'hand' && isSpecimen(entry) ? <HandViewer src={asset(entry.images.hand)} alt={entry.nameZh} /> : <Stage entry={entry} />}
@@ -55,10 +55,16 @@ export default function Loupe() {
 /* ---------------- Hand-specimen zoom/pan ---------------- */
 function HandViewer({ src, alt }: { src: string; alt: string }) {
   const tx = useTx();
+  const coarse = useIsCoarse();
   const box = useRef<HTMLDivElement>(null);
   const [t, setT] = useState({ s: 1, x: 0, y: 0 });
+  const tRef = useRef(t);
+  tRef.current = t;
+  const lastTap = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [size, setSize] = useState({ w: 1, h: 1, iw: 1, ih: 1 });
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
 
   useEffect(() => {
     const el = box.current!;
@@ -73,8 +79,9 @@ function HandViewer({ src, alt }: { src: string; alt: string }) {
   }, []);
 
   const bound = (s: number, x: number, y: number) => {
-    const mx = Math.max(0, (size.iw * s - size.w) / 2) + (s > 1 ? 40 : 0);
-    const my = Math.max(0, (size.ih * s - size.h) / 2) + (s > 1 ? 40 : 0);
+    const sz = sizeRef.current;
+    const mx = Math.max(0, (sz.iw * s - sz.w) / 2) + (s > 1 ? 40 : 0);
+    const my = Math.max(0, (sz.ih * s - sz.h) / 2) + (s > 1 ? 40 : 0);
     return { s, x: clamp(x, -mx, mx), y: clamp(y, -my, my) };
   };
   const zoomAt = (ns: number, cx: number, cy: number) => {
@@ -89,27 +96,37 @@ function HandViewer({ src, alt }: { src: string; alt: string }) {
 
   useGesture(
     {
-      onDrag: ({ delta: [dx, dy], pinching, active, tap, event }) => {
+      onDrag: ({ delta: [dx, dy], pinching, active, tap, xy: [txp, typ] }) => {
         setDragging(active);
         if (tap) {
-          const e = event as PointerEvent;
-          if ((e as MouseEvent).detail === 2) setT((p) => (p.s > 1.2 ? { s: 1, x: 0, y: 0 } : p));
+          const now = performance.now();
+          if (now - lastTap.current < 300) {
+            lastTap.current = 0;
+            if (tRef.current.s > 1.2) setT({ s: 1, x: 0, y: 0 });
+            else zoomAt(2.5, txp, typ);
+          } else {
+            lastTap.current = now;
+          }
           return;
         }
         if (pinching) return;
         setT((p) => bound(p.s, p.x + dx, p.y + dy));
       },
       onPinch: ({ origin: [ox, oy], offset: [s], active }) => { setDragging(active); zoomAt(s, ox, oy); },
-      onWheel: ({ event, delta: [, dy] }) => { event.preventDefault(); const e = event as WheelEvent; setT((p) => p); zoomAt(t.s * Math.exp(-dy * 0.0015), e.clientX, e.clientY); },
+      onWheel: ({ event, delta: [, dy] }) => {
+        event.preventDefault();
+        const e = event as WheelEvent;
+        zoomAt(tRef.current.s * Math.exp(-dy * 0.0015), e.clientX, e.clientY);
+      },
     },
-    { target: box, eventOptions: { passive: false }, drag: { filterTaps: true }, pinch: { scaleBounds: { min: 1, max: 6 }, from: () => [t.s, 0] } },
+    { target: box, eventOptions: { passive: false }, drag: { filterTaps: true }, pinch: { scaleBounds: { min: 1, max: 6 }, from: () => [tRef.current.s, 0] } },
   );
 
   useKey(['+', '=', '-', '0'], (e) => {
     const r = box.current!.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (e.key === '0') setT({ s: 1, x: 0, y: 0 });
-    else zoomAt(t.s * (e.key === '-' ? 1 / 1.4 : 1.4), cx, cy);
+    else zoomAt(tRef.current.s * (e.key === '-' ? 1 / 1.4 : 1.4), cx, cy);
   });
 
   // minimap viewport rectangle
@@ -119,23 +136,25 @@ function HandViewer({ src, alt }: { src: string; alt: string }) {
   return (
     <div className="absolute inset-0">
       <div ref={box} className="absolute inset-0 touch-none overflow-hidden" style={{ cursor: t.s > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in' }}
-        onDoubleClick={(e) => (t.s > 1.2 ? setT({ s: 1, x: 0, y: 0 }) : zoomAt(2.5, e.clientX, e.clientY))}>
+        onDoubleClick={(e) => (tRef.current.s > 1.2 ? setT({ s: 1, x: 0, y: 0 }) : zoomAt(2.5, e.clientX, e.clientY))}>
         <div className="absolute left-1/2 top-1/2" style={{ width: size.iw, height: size.ih, transform: `translate(-50%,-50%) translate(${t.x}px, ${t.y}px) scale(${t.s})`, transition: dragging ? 'none' : 'transform .25s cubic-bezier(.2,.7,.1,1)' }}>
           <img src={src} alt={alt} draggable={false} className="h-full w-full select-none object-contain" style={{ imageRendering: t.s > 3 ? 'auto' : undefined }} />
         </div>
       </div>
       {/* minimap */}
-      <div className="pointer-events-none absolute bottom-[calc(16px+env(safe-area-inset-bottom))] left-4 w-[120px] overflow-hidden rounded-md border border-white/15 sm:w-[160px]" style={{ opacity: t.s > 1.05 ? 1 : 0, transition: 'opacity .3s' }}>
+      <div className="pointer-events-none absolute bottom-[calc(16px+env(safe-area-inset-bottom))] left-4 w-[104px] overflow-hidden rounded-md border border-white/15 sm:w-[160px]" style={{ opacity: t.s > 1.05 ? 1 : 0, transition: 'opacity .3s' }}>
         <img src={src} alt="" className="aspect-video w-full object-cover opacity-60" />
         <div className="absolute border border-white" style={{ left: `${vx * 100}%`, top: `${vy * 100}%`, width: `${vw * 100}%`, height: `${vh * 100}%`, boxShadow: '0 0 0 999px rgba(0,0,0,.35)' }} />
       </div>
       <div className="absolute bottom-[calc(16px+env(safe-area-inset-bottom))] right-4 flex items-center gap-1 rounded-full border border-white/15 bg-black/50 p-1 backdrop-blur">
-        <button className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10" onClick={() => setT((p) => bound(clamp(p.s / 1.4, 1, 6), p.x / 1.4, p.y / 1.4))} aria-label={tx('缩小', 'Zoom out')}><Icon name="minus" size={18} /></button>
-        <span className="num w-14 text-center text-[12px] text-white/75">{Math.round(t.s * 100)}%</span>
-        <button className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10" onClick={() => setT((p) => bound(clamp(p.s * 1.4, 1, 6), p.x * 1.4, p.y * 1.4))} aria-label={tx('放大', 'Zoom in')}><Icon name="plus" size={18} /></button>
-        <button className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10" onClick={() => setT({ s: 1, x: 0, y: 0 })} aria-label={tx('复位', 'Reset')}><Icon name="reset" size={17} /></button>
+        <button className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10" onClick={() => setT((p) => bound(clamp(p.s / 1.4, 1, 6), p.x / 1.4, p.y / 1.4))} aria-label={tx('缩小', 'Zoom out')}><Icon name="minus" size={18} /></button>
+        <span className="num w-12 text-center text-[12px] text-white/75">{Math.round(t.s * 100)}%</span>
+        <button className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10" onClick={() => setT((p) => bound(clamp(p.s * 1.4, 1, 6), p.x * 1.4, p.y * 1.4))} aria-label={tx('放大', 'Zoom in')}><Icon name="plus" size={18} /></button>
+        <button className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10" onClick={() => setT({ s: 1, x: 0, y: 0 })} aria-label={tx('复位', 'Reset')}><Icon name="reset" size={17} /></button>
       </div>
-      <div className="pointer-events-none absolute left-1/2 top-3 hidden -translate-x-1/2 text-[11.5px] text-white/35 sm:block">{tx('滚轮缩放 · 拖拽平移 · 双击放大 · Esc 关闭', 'Scroll to zoom · drag to pan · double-click · Esc')}</div>
+      <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/35 px-3 py-1 text-[11px] text-white/45 backdrop-blur">
+        {coarse ? tx('双指缩放 · 拖拽平移 · 双击放大', 'Pinch to zoom · drag to pan · double-tap') : tx('滚轮缩放 · 拖拽平移 · 双击放大 · Esc 关闭', 'Scroll to zoom · drag to pan · double-click · Esc')}
+      </div>
     </div>
   );
 }
@@ -143,6 +162,8 @@ function HandViewer({ src, alt }: { src: string; alt: string }) {
 /* ---------------- Polarizing / ore microscope stage ---------------- */
 export function Stage({ entry, compact = false }: { entry: AnyEntry; compact?: boolean }) {
   const tx = useTx();
+  const landscapeSplit = useIsLandscapeSplit();
+  const shortLandscape = useIsShortLandscape();
   const reflected = isReflected(entry);
   const reduce = useReducedMotion();
   const realMicro = isSpecimen(entry) ? entry.images.micro : null;
@@ -154,12 +175,16 @@ export function Stage({ entry, compact = false }: { entry: AnyEntry; compact?: b
   const [auto, setAuto] = useState(false);
   const field = useRef<HTMLDivElement>(null);
   const lastSnap = useRef(0);
-  const [fieldSize, setFieldSize] = useState(300);
+  const [fieldSize, setFieldSize] = useState(280);
 
   useEffect(() => {
     const el = field.current?.parentElement;
     if (!el) return;
-    const ro = new ResizeObserver(() => setFieldSize(Math.floor(Math.min(el.clientWidth - 32, el.clientHeight - (compact ? 16 : 24), compact ? 520 : 760))));
+    const ro = new ResizeObserver(() => {
+      const availW = el.clientWidth - 28;
+      const availH = el.clientHeight - (compact ? 28 : 48);
+      setFieldSize(Math.max(160, Math.floor(Math.min(availW, availH, compact ? 520 : 760))));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [compact]);
@@ -226,9 +251,11 @@ export function Stage({ entry, compact = false }: { entry: AnyEntry; compact?: b
     return `brightness(${0.18 + 0.95 * e}) saturate(${0.6 + 0.8 * e}) hue-rotate(${(angle % 90) * 0.6}deg)`;
   }, [crossed, angle]);
 
+  const sideBySide = !compact && landscapeSplit;
+
   return (
-    <div className={`absolute inset-0 flex ${compact ? 'flex-col' : 'flex-col lg:flex-row'}`}>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center">
+    <div className={`absolute inset-0 flex ${sideBySide ? 'flex-row' : 'flex-col'}`}>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center pt-4">
         <div ref={field} className="relative touch-none select-none" style={{ width: fieldSize, height: fieldSize, cursor: 'grab' }}>
           <div className="absolute inset-0 overflow-hidden rounded-full bg-black" style={{ boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 0 80px rgba(0,0,0,.9)' }}>
             {useReal && realMicro ? (
@@ -256,7 +283,13 @@ export function Stage({ entry, compact = false }: { entry: AnyEntry; compact?: b
       </div>
 
       {/* Controls */}
-      <div className={`relative z-10 shrink-0 border-white/10 ${compact ? 'border-t p-3' : 'border-t p-4 lg:w-[340px] lg:border-l lg:border-t-0 lg:p-6'}`} style={{ paddingBottom: compact ? undefined : 'max(16px, env(safe-area-inset-bottom))' }}>
+      <div
+        className={`relative z-10 shrink-0 overflow-y-auto border-white/10 ${compact ? 'border-t p-3' : sideBySide ? `${shortLandscape ? 'w-[280px] p-3' : 'w-[310px] p-5 lg:w-[340px] lg:p-6'} border-l` : 'border-t p-3.5 sm:p-4'}`}
+        style={{
+          paddingBottom: compact ? undefined : 'max(14px, env(safe-area-inset-bottom))',
+          paddingRight: sideBySide ? 'max(14px, env(safe-area-inset-right))' : undefined,
+        }}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-full border border-white/15 p-[3px]">
             {modes.map(([m, zh, en]) => (
@@ -319,11 +352,11 @@ function StageDial({ angle, onChange, onAuto, auto }: { angle: number; onChange:
         <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-white" />
         <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(90deg, #0d0c0a, transparent 22%, transparent 78%, #0d0c0a)' }} />
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-2">
-        <button className="h-10 rounded-full border border-white/15 text-[12px] text-white/75 hover:text-white" onClick={() => onChange(angle - 45)}>−45°</button>
-        <button className="h-10 rounded-full border border-white/15 text-[12px] text-white/75 hover:text-white" onClick={() => onChange(angle + 45)}>+45°</button>
-        <button className="h-10 rounded-full border border-white/15 text-[12px] text-white/75 hover:text-white" onClick={() => onChange(0)}>0°</button>
-        <button className={`flex h-10 items-center justify-center gap-1 rounded-full border text-[12px] ${auto ? 'border-[#d9bb80] text-[#d9bb80]' : 'border-white/15 text-white/75 hover:text-white'}`} onClick={onAuto} aria-pressed={auto}><Icon name="rotate" size={15} />{tx('自动', 'Auto')}</button>
+      <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
+        <button className="h-10 rounded-full border border-white/15 px-1 text-[11.5px] text-white/80 hover:text-white sm:text-[12px]" onClick={() => onChange(angle - 45)}>−45°</button>
+        <button className="h-10 rounded-full border border-white/15 px-1 text-[11.5px] text-white/80 hover:text-white sm:text-[12px]" onClick={() => onChange(angle + 45)}>+45°</button>
+        <button className="h-10 rounded-full border border-white/15 px-1 text-[11.5px] text-white/80 hover:text-white sm:text-[12px]" onClick={() => onChange(0)}>0°</button>
+        <button className={`flex h-10 items-center justify-center gap-1 rounded-full border px-1 text-[11.5px] sm:text-[12px] ${auto ? 'border-[#d9bb80] text-[#d9bb80]' : 'border-white/15 text-white/80 hover:text-white'}`} onClick={onAuto} aria-pressed={auto}><Icon name="rotate" size={14} /><span className="truncate">{tx('自动', 'Auto')}</span></button>
       </div>
     </div>
   );
